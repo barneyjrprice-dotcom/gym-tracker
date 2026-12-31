@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { exerciseColour, setColour, setScore, targets } from '../rules.js';
+import { exerciseColour, repsLeft, setColour, setScore, targets } from '../rules.js';
 
 // "100 x 5, 90 x 7" -> [{ weight: 100, reps: 5 }, { weight: 90, reps: 7 }]
 function readSets(text) {
@@ -36,6 +36,18 @@ test('warm-up sets are not scored', () => {
 test('belt-weighted pull-ups count bodyweight plus the belt', () => {
   const set = { weight: 20, reps: 6, bodyweight: 80 };
   assert.equal(setScore(set), setScore({ weight: 100, reps: 6 }));
+});
+
+test('reps left in a set are worked out from the best set', () => {
+  const best = setScore({ weight: 100, reps: 5 });
+  assert.equal(repsLeft({ weight: 100, reps: 5 }, best), 0);
+  assert.equal(repsLeft({ weight: 90, reps: 5 }, best), 3.9);
+  assert.equal(repsLeft({ weight: 60, reps: 5 }, best), 23.3);
+  // The fewest reps that count at each weight, and one fewer that doesn't.
+  for (const [weight, reps] of [[90, 4], [80, 9], [70, 15], [60, 24]]) {
+    assert.ok(repsLeft({ weight, reps }, best) <= 5, `${weight} x ${reps} should count`);
+    assert.ok(repsLeft({ weight, reps: reps - 1 }, best) > 5, `${weight} x ${reps - 1} should not`);
+  }
 });
 
 test('each set gets its own colour', () => {

@@ -5,6 +5,9 @@
 // When some sets went up and others went down, totals this close count as level.
 const LEVEL = 0.005; // half a percent
 
+// An extra set only counts if it was at most this many reps short of failure.
+const MOST_REPS_LEFT = 5;
+
 const load = (set) => set.weight + (set.bodyweight ?? 0);
 
 // Estimated one-rep max (the Epley formula). More weight or more reps both raise it.
@@ -30,10 +33,20 @@ export function exerciseColour(lastSets, nowSets) {
   const both = Math.min(last.length, now.length);
   const colour = matchedColour(last.slice(0, both), now.slice(0, both));
 
-  // Then, whether there were more or fewer sets.
-  if (now.length > last.length) return colour === 'red' ? 'amber' : 'green';
-  if (now.length < last.length) return colour === 'green' ? 'amber' : 'red';
+  // Then, whether there were more or fewer sets, ignoring any too easy to count.
+  const best = Math.max(...last.map(setScore), ...now.map(setScore));
+  const wasHard = (set) => repsLeft(set, best) <= MOST_REPS_LEFT;
+  if (now.slice(both).some(wasHard)) return colour === 'red' ? 'amber' : 'green';
+  if (last.slice(both).some(wasHard)) return colour === 'green' ? 'amber' : 'red';
   return colour;
+}
+
+// How many more reps were possible, going by the best set. Ignores tiredness
+// from earlier sets, so it is slightly strict late in a workout.
+export function repsLeft(set, bestScore) {
+  if (load(set) === 0) return 0; // no weight recorded, so there's nothing to judge by
+  const possible = 30 * (bestScore / load(set) - 1);
+  return Math.round((possible - set.reps) * 10) / 10;
 }
 
 function matchedColour(last, now) {

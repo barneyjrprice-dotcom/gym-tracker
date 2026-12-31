@@ -15,4 +15,7 @@ A free web app for the iPhone home screen. Log each set, see what beats last tim
 - Sessions follow their order in the routine, not the weekday.
 
 ## Rules from corrections
-- Adding a rep or a set at the same weight always counts as progress, however small it is in the total.
+- Adding a rep at the same weight, or adding a hard set, always counts as progress, however small it is in the total.
+- An easy extra set never rescues a drop: an extra set only counts if it was within 5 reps of failure.
+- Amber means matched last time, or good but not something to do every week.
+- Don't model tiredness between sets. It depends on rest times, which the app doesn't ask for.
