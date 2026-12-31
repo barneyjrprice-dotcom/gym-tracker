@@ -27,15 +27,26 @@ export function setColour(last, now) {
   return compare(setScore(last), setScore(now)); // one up, one down: the maths decides
 }
 
+// The sets that are scored: all but the warm-ups.
+export const working = (sets) => sets.filter((set) => !set.warmup);
+
+// Compares only the main sets: the ones done both times, ignoring extra or missing ones.
+export function mainColour(lastSets, nowSets) {
+  const last = working(lastSets);
+  const now = working(nowSets);
+  const both = Math.min(last.length, now.length);
+  return both ? matchedColour(last.slice(0, both), now.slice(0, both)) : null;
+}
+
 // Compares a whole exercise with last time.
 export function exerciseColour(lastSets, nowSets) {
-  const last = lastSets.filter((set) => !set.warmup);
-  const now = nowSets.filter((set) => !set.warmup);
+  const last = working(lastSets);
+  const now = working(nowSets);
   if (last.length === 0 || now.length === 0) return null; // nothing to compare
 
-  // First, only the sets that exist both times.
+  // First, only the main sets.
   const both = Math.min(last.length, now.length);
-  const colour = matchedColour(last.slice(0, both), now.slice(0, both));
+  const colour = mainColour(last, now);
 
   // Then, whether there were more or fewer sets, ignoring any too easy to count.
   const top = bestOf([...last, ...now]);
@@ -88,8 +99,8 @@ const better = { red: 0, amber: 1, green: 2 };
 export function rescueSet(lastSets, nowSets, step = 2.5) {
   const before = exerciseColour(lastSets, nowSets);
   if (before === null || before === 'green') return null;
-  const now = nowSets.filter((set) => !set.warmup);
-  const top = bestOf([...lastSets.filter((set) => !set.warmup), ...now]);
+  const now = working(nowSets);
+  const top = bestOf([...working(lastSets), ...now]);
   const today = now.at(-1);
   const lightest = load(top) * BACK_OFF - (today.bodyweight ?? 0);
   const steps = Math.floor((top.weight - Math.max(0, lightest)) / step + 1e-9);

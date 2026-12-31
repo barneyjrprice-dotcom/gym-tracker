@@ -1,5 +1,5 @@
 // The screens. Colours come from rules.js and what happens to the data from workout.js.
-import { exerciseColour, rescueSet, setColour, targets } from './rules.js';
+import { exerciseColour, rescueSet, setColour, targets, working } from './rules.js';
 import { complete, lastSets, nextSession, start } from './workout.js';
 import { routine } from './routine.js';
 import { allExercises, updateWorkout } from './plan.js';
@@ -133,22 +133,30 @@ function pickUp(id) {
   fill();
 }
 
+// The set being entered: which exercise it's in, its place among the warm-ups or the
+// working sets, and the same one last time.
+function place() {
+  const exercise = data.current.exercises[view.at];
+  const warmup = Boolean(view.warmup);
+  const index = exercise.sets.slice(0, view.editing ?? exercise.sets.length).filter((set) => Boolean(set.warmup) === warmup).length;
+  return { exercise, warmup, index, before: lastSets(data, exercise.id, warmup)[index] };
+}
+
 // Fills the boxes for the next set: last time's set first, or else the set just done.
 function fill() {
-  const { sets, id } = data.current.exercises[view.at];
-  const from = lastSets(data, id)[sets.length] ?? sets.at(-1) ?? { weight: null, reps: null };
+  const { exercise: { sets }, before } = place();
+  const from = before ?? sets.at(-1) ?? { weight: null, reps: null };
   view.weight = from.weight;
   view.reps = from.reps;
 }
 
 function workoutScreen() {
   const { exercises, name } = data.current;
-  const exercise = exercises[view.at];
+  const { exercise, warmup, index, before } = place();
   const last = lastSets(data, exercise.id);
   const { sets } = exercise;
-  const index = view.editing ?? sets.length;
-  const before = last[index];
-  const finished = view.editing === null && last.length > 0 && sets.length >= last.length;
+  const finished = view.editing === null && last.length > 0 && working(sets).length >= last.length;
+  const title = `${warmup ? 'Warm-up' : 'Set'} ${index + 1}`;
   const isLast = view.at === exercises.length - 1;
 
   return [
@@ -159,20 +167,20 @@ function workoutScreen() {
     el('div', { className: 'done' },
       el('h1', {}, exercise.name),
       exercise.bodyweight ? bodyweightRow() : null,
-      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[i], i))) : null,
+      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i))) : null,
       finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
-      el('h2', {}, view.editing === null ? `Set ${index + 1}` : `Correct set ${index + 1}`),
-      last.length === 0 ? el('p', { className: 'quiet' }, 'First time. This sets the mark to beat.') : null,
-      before ? el('p', { className: 'quiet' }, `Last time ${sum(before)}. Beat it with:`) : null,
-      before ? el('div', { className: 'options' }, targets(before, exercise.step).map((set) => button(sum(set), 'option', () => {
+      el('div', { className: 'heading' }, el('h2', {}, view.editing === null ? title : `Correct ${title.toLowerCase()}`), warmupTick()),
+      last.length === 0 && !warmup ? el('p', { className: 'quiet' }, 'First time. This sets the mark to beat.') : null,
+      before ? el('p', { className: 'quiet' }, `Last time ${sum(before)}.${warmup ? '' : ' Beat it with:'}`) : null,
+      before && !warmup ? el('div', { className: 'options' }, targets(before, exercise.step).map((set) => button(sum(set), 'option', () => {
         Object.assign(view, { weight: set.weight, reps: set.reps });
         draw();
       }))) : null,
       number('weight', exercise.bodyweight ? 'kg added' : 'kg', exercise.step, 0),
       number('reps', 'reps', 1, 1),
       el('p', { id: 'live' }),
-      button(view.editing === null ? 'Log set' : 'Save', 'main', logSet),
+      button(view.editing !== null ? 'Save' : warmup ? 'Log warm-up' : 'Log set', 'main', logSet),
       view.editing === null ? null : button('Delete this set', 'plain', deleteSet)),
     button(isLast ? 'Complete session' : 'Next exercise', isLast ? 'main finish' : 'plain', () => {
       if (!isLast) return open(view.at + 1);
@@ -185,13 +193,24 @@ function workoutScreen() {
   ].filter(Boolean);
 }
 
+// Warm-ups are saved but never scored. It stays ticked until you untick it.
+function warmupTick() {
+  const tick = el('input', { id: 'warmup', type: 'checkbox', checked: Boolean(view.warmup) });
+  tick.onchange = () => {
+    view.warmup = tick.checked;
+    if (view.editing === null) fill();
+    draw();
+  };
+  return el('label', {}, 'Warm-up', tick);
+}
+
 function setRow(set, before, i) {
-  const colour = before ? setColour(before, set) : null;
+  const colour = before && !set.warmup ? setColour(before, set) : null;
   return el('li', {}, button([
     el('span', { className: 'numbers' }, sum(set)),
-    el('span', { className: colour ?? 'quiet' }, colour ? words[colour] : 'New set'),
+    el('span', { className: colour ?? 'quiet' }, colour ? words[colour] : set.warmup ? 'Warm-up' : 'New set'),
   ], 'logged', () => {
-    Object.assign(view, { editing: i, weight: set.weight, reps: set.reps });
+    Object.assign(view, { editing: i, weight: set.weight, reps: set.reps, warmup: set.warmup });
     draw();
   }, `Set ${i + 1}, ${sum(set)}. Tap to correct`));
 }
@@ -205,7 +224,7 @@ function result(last, exercise) {
     rescue ? el('span', {}, `One more set of ${sum(rescue.set)} makes it ${rescue.colour}.`) : null,
     !rescue && colour === 'red' ? el('span', {}, 'One more set won’t change this. Beat it next time.') : null,
     rescue ? button('Use it', 'option', () => {
-      Object.assign(view, { weight: rescue.set.weight, reps: rescue.set.reps });
+      Object.assign(view, { weight: rescue.set.weight, reps: rescue.set.reps, warmup: false });
       draw();
     }) : null);
 }
@@ -235,22 +254,21 @@ const isReady = () => view.weight !== null && view.weight >= 0 && Number.isInteg
 function live() {
   const line = document.getElementById('live');
   if (!line) return;
-  const exercise = data.current.exercises[view.at];
-  const before = lastSets(data, exercise.id)[view.editing ?? exercise.sets.length];
-  const colour = before && isReady() ? setColour(before, thisSet(exercise)) : null;
+  const { exercise, warmup, before } = place();
+  const colour = before && !warmup && isReady() ? setColour(before, thisSet(exercise)) : null;
   line.className = colour ?? 'quiet';
   line.textContent = colour ? words[colour] : '';
   document.querySelector('.entry .main').disabled = !isReady() || (exercise.bodyweight && !data.bodyweight);
 }
 
 // Pull-ups remember what you weighed on the day, so old sessions stay true.
-const thisSet = (exercise) => ({ weight: view.weight, reps: view.reps, ...(exercise.bodyweight && { bodyweight: data.bodyweight }) });
+const thisSet = (exercise) => ({ weight: view.weight, reps: view.reps, ...(exercise.bodyweight && { bodyweight: data.bodyweight }), ...(view.warmup && { warmup: true }) });
 
 function changeSets(change) {
   const { current } = data;
   const exercises = current.exercises.map((exercise, i) => (i === view.at ? { ...exercise, sets: change(exercise.sets, exercise) } : exercise));
   save({ ...data, current: { ...current, exercises } });
-  view.editing = null;
+  if (view.editing !== null) Object.assign(view, { editing: null, warmup: false });
   fill();
   draw();
 }

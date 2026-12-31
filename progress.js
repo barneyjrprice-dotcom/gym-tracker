@@ -1,7 +1,7 @@
 // The Progress screen, and the small picture of it on Home.
 import { exerciseStats, muscleStats, sessionStats, workouts } from './stats.js';
 import { columns, describe, legend, percent, spark } from './charts.js';
-import { button, el } from './ui.js';
+import { button, el, tapTwice } from './ui.js';
 
 const views = { exercises: 'Exercises', muscles: 'Muscles', sessions: 'Sessions' };
 export const status = ({ colour, stalled }) => (stalled ? 'Stalled' : { green: 'Progress', amber: 'Level', red: 'Down' }[colour] ?? 'First time');
@@ -30,6 +30,10 @@ export function progressScreen(app, screen) {
       return node;
     })),
     ...{ exercises: byExercise, muscles: byMuscle, sessions: bySession }[open](app, data),
+    tapTwice('Clear all workouts', `Tap again to delete ${data.log.length} workout${data.log.length === 1 ? '' : 's'} for good. Your sessions stay.`, () => {
+      app.save({ ...app.data(), log: [], current: null, next: 0 });
+      app.go({ name: 'progress' });
+    }),
   ];
 }
 

@@ -1,28 +1,30 @@
 // What the past workouts add up to. The colours come from rules.js.
 // Nothing here touches the screen or the phone's storage, so it can be checked.
-import { exerciseColour, setScore } from './rules.js';
+import { exerciseColour, mainColour, setScore, working } from './rules.js';
 import { allExercises } from './plan.js';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const STALLED = 3; // this many times in a row without progress
 const average = (list) => (list.length ? list.reduce((sum, value) => sum + value, 0) / list.length : null);
 
-// Every time an exercise was done, oldest first. `best` is its best set as a one-rep max.
+// Every time an exercise was done, oldest first. `best` is its best set as a one-rep max,
+// and `main` is the colour of the main sets alone, without any extra ones.
 export function timeline(data, id) {
   const times = [];
   for (const session of data.log) {
-    const sets = session.exercises.find((exercise) => exercise.id === id)?.sets.filter((set) => !set.warmup) ?? [];
+    const sets = working(session.exercises.find((exercise) => exercise.id === id)?.sets ?? []);
     if (!sets.length) continue;
     const before = times.at(-1)?.sets;
-    times.push({ when: session.finished, sets, best: Math.max(...sets.map(setScore)), colour: before ? exerciseColour(before, sets) : null });
+    times.push({ when: session.finished, sets, best: Math.max(...sets.map(setScore)), colour: before ? exerciseColour(before, sets) : null, main: before ? mainColour(before, sets) : null });
   }
   return times;
 }
 
-// Where an exercise stands: its latest colour, whether it has stalled, and the
+// Where an exercise stands: its latest colour, whether its main sets have stalled
+// (extra sets don't count, or you could add one a week and never look stuck), and the
 // change in its best set since the first time (0.1 means 10% stronger).
 export function standing(times) {
-  const latest = times.slice(-STALLED).map(({ colour }) => colour);
+  const latest = times.slice(-STALLED).map(({ main }) => main);
   return {
     colour: times.at(-1)?.colour ?? null,
     stalled: latest.length === STALLED && latest.every((colour) => colour === 'amber' || colour === 'red'),
@@ -44,7 +46,7 @@ export function workouts(data) {
   const before = new Map();
   return data.log.map(({ id, name, started, finished, exercises }) => {
     const colours = { green: 0, amber: 0, red: 0, first: 0 };
-    for (const exercise of exercises) {
+    for (const exercise of exercises.filter(({ sets }) => working(sets).length)) {
       const colour = before.has(exercise.id) ? exerciseColour(before.get(exercise.id), exercise.sets) : null;
       colours[colour ?? 'first'] += 1;
       before.set(exercise.id, exercise.sets);

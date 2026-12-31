@@ -145,5 +145,6 @@ function chart(times, exercise) {
   return el('section', { className: 'chart' },
     el('p', {}, el('i', { className: `key ${now.stalled ? 'red' : now.colour ?? 'first'}` }), `${status(now)}${now.change === null ? '' : `, ${percent(now.change)} since you started`}`),
     number, about, drawing,
+    now.stalled ? el('p', {}, 'Your main sets haven’t improved in the last three goes. Extra sets don’t count.') : null,
     el('p', { className: 'quiet' }, `Your best set as a one-rep max${exercise.bodyweight ? ', including your bodyweight' : ''}.`));
 }

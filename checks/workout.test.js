@@ -42,3 +42,9 @@ test('last time means the last time that exercise was actually done', () => {
   assert.deepEqual(lastSets(data, 'row'), [{ weight: 80, reps: 8 }]);
   assert.deepEqual(lastSets(data, 'curl'), []); // skipped that day
 });
+
+test('warm-ups are remembered, but kept apart from the sets to beat', () => {
+  const data = does(fresh(), [{ weight: 40, reps: 10, warmup: true }, { weight: 80, reps: 8 }]);
+  assert.deepEqual(lastSets(data, 'row'), [{ weight: 80, reps: 8 }]);
+  assert.deepEqual(lastSets(data, 'row', true), [{ weight: 40, reps: 10, warmup: true }]);
+});

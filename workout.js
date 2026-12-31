@@ -1,14 +1,17 @@
 // What happens to the data: starting a session, logging sets, completing it.
 // Nothing here touches the screen or the phone's storage, so it can be checked.
 
+import { working } from './rules.js';
+
 // The session that comes up when the app opens.
 export const nextSession = (data) => data.routine[data.next % data.routine.length];
 
 // The sets from the last time this exercise was done, or [] if it never was.
-export function lastSets(data, exerciseId) {
+// Warm-ups are kept apart: ask for one kind or the other.
+export function lastSets(data, exerciseId, warmup = false) {
   for (const session of data.log.toReversed()) {
     const done = session.exercises.find((exercise) => exercise.id === exerciseId);
-    if (done?.sets.length) return done.sets;
+    if (done && working(done.sets).length) return done.sets.filter((set) => Boolean(set.warmup) === warmup);
   }
   return [];
 }

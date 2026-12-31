@@ -17,6 +17,7 @@ A free web app for the iPhone home screen. Log each set, see what beats last tim
 ## Rules from corrections
 - Adding a rep at the same weight, or adding a hard set, always counts as progress, however small it is in the total.
 - An easy extra set never rescues a drop: an extra set only counts if it was within 4 reps of failure, or a back-off set (at least 85% of the top set's weight for the same reps).
+- "Stalled" means the main sets haven't improved three times in a row. Extra sets don't stop it, or adding one a week would hide being stuck.
 - Amber means matched last time, or good but not something to do every week.
 - Plain and working first, stylish last. The chosen "Steel" look goes on at the end.
 - Every screen has a way back to Home.

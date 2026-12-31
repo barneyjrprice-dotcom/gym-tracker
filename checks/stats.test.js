@@ -32,6 +32,22 @@ test('three times in a row without progress is stalled', () => {
   assert.equal(stalled('80x8', '80x8', '80x8', '80x9'), false); // just moved
 });
 
+test('adding a set every time does not hide a stall', () => {
+  const more = (count) => Array(count).fill('80x8').join(' ');
+  const times = timeline(rows(more(2), more(3), more(4), more(5)), 'row');
+  assert.deepEqual(times.map(({ colour }) => colour), [null, 'green', 'green', 'green']); // each day still counts as progress
+  assert.equal(standing(times).stalled, true); // but the main sets are stuck
+  const moved = timeline(rows(more(2), more(3), more(4), '80x9 80x8 80x8 80x8'), 'row');
+  assert.equal(standing(moved).stalled, false);
+});
+
+test('an exercise with only warm-ups is left out', () => {
+  const data = rows('80x8', '80x8', '80x9');
+  data.log[1].exercises[0].sets = [{ weight: 40, reps: 10, warmup: true }];
+  assert.deepEqual(colours(data), [null, 'green']);
+  assert.deepEqual(workouts(data).map((workout) => workout.colours.first + workout.colours.green), [1, 0, 1]);
+});
+
 test('the change is the best set now against the first time', () => {
   const { change } = standing(timeline(rows('100x5', '110x5 60x5'), 'row'));
   assert.equal(Math.round(change * 100), 10);
