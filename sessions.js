@@ -4,14 +4,20 @@ import { nextSession } from './workout.js';
 import { back, button, el, nameBox, tapTwice } from './ui.js';
 
 // app gives these screens the data, a way to save it, and a way to move between screens.
-// A list where tapping a row opens it, and the arrow moves it up one place.
-const list = (items, detail, open, moveUp) => el('ol', { className: 'sets' }, items.map((item, i) =>
+// A list where tapping a row opens it, the arrow moves it up one place, and the cross
+// (if there is one) takes it out.
+const list = (items, detail, open, moveUp, remove) => el('ol', { className: 'sets' }, items.map((item, i) =>
   el('li', { className: 'row' },
     button([el('span', { className: 'name' }, item.name), el('span', { className: 'quiet' }, detail(item))], 'open', () => open(item)),
-    i ? button('↑', 'step', () => moveUp(item), `Move ${item.name} up`) : null)));
+    i ? button('↑', 'step', () => moveUp(item), `Move ${item.name} up`) : null,
+    remove ? button('×', 'step', () => remove(item, i), `Remove ${item.name}`) : null)));
+
+// The exercise just taken out of a session, so it can be put back.
+let removed = null;
 
 export function sessionsScreen(app) {
   const data = app.data();
+  removed = null;
   const count = ({ exercises }) => `${exercises.length} exercise${exercises.length === 1 ? '' : 's'}`;
   return [
     el('h1', {}, 'Sessions'),
@@ -30,12 +36,19 @@ export function sessionsScreen(app) {
 export function sessionScreen(app, session) {
   const here = { name: 'session', session: session.id };
   const data = app.data();
+  const undo = removed?.session === session.id && !session.exercises.some(({ id }) => id === removed.exercise.id);
   return [
     back('Sessions', () => app.go({ name: 'sessions' })),
     nameBox(session.name, 'Session name', (name) => app.save(plan.renameSession(app.data(), session.id, name))),
     session.exercises.length ? list(session.exercises, ({ muscle }) => muscle,
       ({ id }) => app.go({ name: 'exercise', exercise: id, from: here }),
-      ({ id }) => app.change(plan.moveExerciseUp, session.id, id)) : null,
+      ({ id }) => app.change(plan.moveExerciseUp, session.id, id),
+      (exercise, at) => {
+        removed = { session: session.id, exercise, at };
+        app.change(plan.removeExercise, session.id, exercise.id);
+      }) : null,
+    undo ? el('div', { className: 'demo' }, el('span', {}, `${removed.exercise.name} removed`),
+      button('Undo', 'name', () => app.change(plan.addExercise, session.id, removed.exercise, removed.at))) : null,
     button('Add an exercise', 'main', () => {
       app.go({ name: 'add', session: session.id, from: here });
       document.getElementById('search').focus();

@@ -27,7 +27,11 @@ export const removeSession = (data, id) => (data.routine.length > 1 ? withRoutin
 export const makeNext = (data, id) => ({ ...data, next: data.routine.findIndex((session) => session.id === id) });
 
 // ---- Exercises
-export const addExercise = (data, sessionId, exercise) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: [...without(exercises, exercise.id), exercise] }));
+// Goes at the end, unless `at` says which place to put it back in.
+export const addExercise = (data, sessionId, exercise, at = Infinity) => changeSession(data, sessionId, ({ exercises }) => {
+  const others = without(exercises, exercise.id);
+  return { exercises: [...others.slice(0, at), exercise, ...others.slice(at)] };
+});
 export const moveExerciseUp = (data, sessionId, id) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: moveUp(exercises, id) }));
 export const removeExercise = (data, sessionId, id) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: without(exercises, id) }));
 

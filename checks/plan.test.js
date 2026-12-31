@@ -49,6 +49,7 @@ test('exercises can be added, reordered and removed', () => {
   data = moveExerciseUp(data, 'pull', 'shrug');
   assert.equal(names(data.routine[0].exercises), 'Row, Shrugs, Curl');
   assert.equal(names(removeExercise(data, 'pull', 'row').routine[0].exercises), 'Shrugs, Curl');
+  assert.equal(names(addExercise(removeExercise(data, 'pull', 'shrug'), 'pull', { id: 'shrug', name: 'Shrugs' }, 1).routine[0].exercises), 'Row, Shrugs, Curl'); // undo puts it back in its place
 });
 
 test('renaming an exercise keeps its history and changes it in every session', () => {
