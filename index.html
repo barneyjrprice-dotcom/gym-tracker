@@ -11,10 +11,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=28fe88eda7">
+<!-- stamp.js fills in the versions, so a refresh never shows an old file. -->
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=28fe88eda7","./exercises.js":"./exercises.js?v=28fe88eda7","./plan.js":"./plan.js?v=28fe88eda7","./routine.js":"./routine.js?v=28fe88eda7","./rules.js":"./rules.js?v=28fe88eda7","./sessions.js":"./sessions.js?v=28fe88eda7","./ui.js":"./ui.js?v=28fe88eda7","./updates.js":"./updates.js?v=28fe88eda7","./workout.js":"./workout.js?v=28fe88eda7"}}</script>
 </head>
 <body>
 <main id="screen"></main>
-<script type="module" src="app.js"></script>
+<nav id="tabs" aria-label="Screens"></nav>
+<script type="module" src="app.js?v=28fe88eda7"></script>
 </body>
 </html>

@@ -5,12 +5,12 @@ import { lastSets, nextSession } from './workout.js';
 import { button, el, tapTwice, typed } from './ui.js';
 
 // app gives these screens the data, a way to save it, and a way to move between screens.
-export function planScreen(app, page) {
-  const session = app.data().routine.find(({ id }) => id === page.session);
-  if (page.name === 'sessions') return sessions(app);
-  if (page.name === 'session') return oneSession(app, session);
-  if (page.name === 'add') return addExercise(app, session);
-  return oneExercise(app, session, session.exercises.find(({ id }) => id === page.exercise));
+export function planScreen(app, screen) {
+  const session = app.data().routine.find(({ id }) => id === screen.session);
+  if (!session) return sessions(app); // the list, or going back to one that's been removed
+  const exercise = session.exercises.find(({ id }) => id === screen.exercise);
+  if (screen.name === 'add') return addExercise(app, session);
+  return exercise ? oneExercise(app, session, exercise) : oneSession(app, session);
 }
 
 const back = (text, onclick) => el('nav', {}, button(`‹ ${text}`, 'back', onclick));
@@ -25,7 +25,6 @@ function sessions(app) {
   const data = app.data();
   const count = ({ exercises }) => `${exercises.length} exercise${exercises.length === 1 ? '' : 's'}`;
   return [
-    back('Home', () => app.go(null)),
     el('h1', {}, 'Sessions'),
     list(data.routine, (session) => (session === nextSession(data) ? `Next, ${count(session)}` : count(session)),
       ({ id }) => app.go({ name: 'session', session: id }),

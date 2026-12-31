@@ -19,4 +19,5 @@ A free web app for the iPhone home screen. Log each set, see what beats last tim
 - An easy extra set never rescues a drop: an extra set only counts if it was within 4 reps of failure.
 - Amber means matched last time, or good but not something to do every week.
 - Plain and working first, stylish last. The chosen "Steel" look goes on at the end.
+- Every screen has a way back to Home.
 - Don't model tiredness between sets. It depends on rest times, which the app doesn't ask for.

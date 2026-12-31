@@ -18,9 +18,24 @@ function save(changed) {
 // ---- What is on screen. `editing` is the logged set being corrected, if any.
 let view = { at: 0, editing: null, weight: null, reps: null };
 
-// Which plan screen is open, or null for Home. A workout covers both until you leave it.
-let page = null;
-let inWorkout = Boolean(data.current);
+// Which screen is open. It's kept in the browser's history, so the back button,
+// a swipe back and a refresh all do what you'd expect.
+let screen = history.state ?? { name: data.current ? 'workout' : 'home' };
+
+function go(to) {
+  if (to.name !== screen.name) history.pushState(to, '');
+  else history.replaceState(to, '');
+  show(to);
+}
+function show(to) {
+  screen = to;
+  if (to.name === 'workout' && data.current) pickUp();
+  draw();
+  scrollTo(0, 0);
+}
+addEventListener('popstate', (event) => show(event.state ?? { name: 'home' }));
+
+// What the plan screens can do.
 const plan = {
   data: () => data,
   save: (changed) => save(updateWorkout(changed)),
@@ -28,22 +43,28 @@ const plan = {
     save(updateWorkout(how(data, ...args)));
     draw();
   },
-  go: (to) => {
-    page = to;
-    draw();
-    scrollTo(0, 0);
-  },
+  go,
 };
 
-
-const show = ({ weight, reps }) => `${weight} × ${reps}`;
+const sum = ({ weight, reps }) => `${weight} × ${reps}`;
 const words = { green: 'Beats last time', amber: 'Level with last time', red: 'Below last time' };
 const verdicts = { green: 'Progress', amber: 'Level', red: 'Down' };
 
 function draw() {
-  if (updateWaiting() && !data.current && !page) return location.reload();
-  document.getElementById('screen').replaceChildren(...(inWorkout ? workoutScreen() : page ? planScreen(plan, page) : homeScreen()));
+  if (updateWaiting() && screen.name === 'home') return location.reload();
+  if (screen.name === 'workout' && !data.current) screen = { name: 'home' }; // finished or cancelled
+  const { name } = screen;
+  const isHome = name === 'home' || name === 'workout';
+  document.body.dataset.screen = name;
+  document.getElementById('screen').replaceChildren(...(name === 'home' ? homeScreen() : isHome ? workoutScreen() : planScreen(plan, screen)));
+  document.getElementById('tabs').replaceChildren(tab('Home', 'home', isHome), tab('Sessions', 'sessions', !isHome));
   live();
+}
+
+function tab(text, name, isOpen) {
+  const node = button(text, 'tab', () => go({ name }));
+  if (isOpen) node.setAttribute('aria-current', 'page');
+  return node;
 }
 
 // ---- Home
@@ -55,7 +76,6 @@ function homeScreen() {
   const empty = session.exercises.length === 0;
   return [
     el('header', {},
-      button('Sessions', 'menu', () => plan.go({ name: 'sessions' })),
       el('h1', {}, now.toLocaleDateString('en-GB', { weekday: 'long' })),
       el('p', { className: 'quiet' }, `${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${time(now)}`)),
     button([
@@ -63,10 +83,9 @@ function homeScreen() {
       el('span', {}, session.exercises.map((exercise) => exercise.name).join(', ')),
       el('span', { className: 'go' }, current ? 'Carry on' : empty ? 'Add exercises' : 'Start'),
     ], 'session', () => {
-      if (current) return carryOn();
-      if (empty) return plan.go({ name: 'session', session: session.id });
-      save(start(data, new Date().toISOString()));
-      open(0);
+      if (!current && empty) return go({ name: 'session', session: session.id });
+      if (!current) save(start(data, new Date().toISOString()));
+      go({ name: 'workout' });
     }),
     current ? tapTwice('Cancel this workout', 'Tap again to cancel. Its sets will be lost.', () => {
       save({ ...data, current: null });
@@ -79,20 +98,16 @@ const time = (date) => date.toLocaleTimeString('en-GB', { hour: '2-digit', minut
 
 // ---- During a workout
 function open(at) {
-  inWorkout = true;
   view = { at, editing: null };
   fill();
   draw();
   scrollTo(0, 0);
 }
 
-// Picks a workout back up at the last exercise with a set logged.
-const carryOn = () => open(Math.max(0, data.current.exercises.findLastIndex((exercise) => exercise.sets.length)));
-
-function leave() {
-  inWorkout = false;
-  draw();
-  scrollTo(0, 0);
+// Picks a workout up at the last exercise with a set logged.
+function pickUp() {
+  view = { at: Math.max(0, data.current.exercises.findLastIndex((exercise) => exercise.sets.length)), editing: null };
+  fill();
 }
 
 // Fills the boxes for the next set: last time's set first, or else the set just done.
@@ -114,20 +129,20 @@ function workoutScreen() {
   const isLast = view.at === exercises.length - 1;
 
   return [
-    button('‹ Home', 'back', leave),
     el('nav', {},
       button('‹', 'step', () => open(view.at - 1), 'Previous exercise', view.at === 0),
       el('span', { className: 'quiet' }, `${name}, ${view.at + 1} of ${exercises.length}`),
       button('›', 'step', () => open(view.at + 1), 'Next exercise', isLast)),
-    el('h1', {}, exercise.name),
-    exercise.bodyweight ? bodyweightRow() : null,
-    sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[i], i))) : null,
-    finished ? result(last, exercise) : null,
+    el('div', { className: 'done' },
+      el('h1', {}, exercise.name),
+      exercise.bodyweight ? bodyweightRow() : null,
+      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[i], i))) : null,
+      finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
       el('h2', {}, view.editing === null ? `Set ${index + 1}` : `Correct set ${index + 1}`),
       last.length === 0 ? el('p', { className: 'quiet' }, 'First time. This sets the mark to beat.') : null,
-      before ? el('p', { className: 'quiet' }, `Last time ${show(before)}. Beat it with:`) : null,
-      before ? el('div', { className: 'options' }, targets(before, exercise.step).map((set) => button(show(set), 'option', () => {
+      before ? el('p', { className: 'quiet' }, `Last time ${sum(before)}. Beat it with:`) : null,
+      before ? el('div', { className: 'options' }, targets(before, exercise.step).map((set) => button(sum(set), 'option', () => {
         Object.assign(view, { weight: set.weight, reps: set.reps });
         draw();
       }))) : null,
@@ -139,7 +154,8 @@ function workoutScreen() {
     button(isLast ? 'Complete session' : 'Next exercise', isLast ? 'main finish' : 'plain', () => {
       if (!isLast) return open(view.at + 1);
       save(complete(data, new Date().toISOString()));
-      leave();
+      history.replaceState({ name: 'home' }, '');
+      show({ name: 'home' });
     }),
   ].filter(Boolean);
 }
@@ -147,12 +163,12 @@ function workoutScreen() {
 function setRow(set, before, i) {
   const colour = before ? setColour(before, set) : null;
   return el('li', {}, button([
-    el('span', { className: 'numbers' }, show(set)),
+    el('span', { className: 'numbers' }, sum(set)),
     el('span', { className: colour ?? 'quiet' }, colour ? words[colour] : 'New set'),
   ], 'logged', () => {
     Object.assign(view, { editing: i, weight: set.weight, reps: set.reps });
     draw();
-  }, `Set ${i + 1}, ${show(set)}. Tap to correct`));
+  }, `Set ${i + 1}, ${sum(set)}. Tap to correct`));
 }
 
 // The overall colour, and the one set that would lift it.
@@ -161,7 +177,7 @@ function result(last, exercise) {
   const rescue = rescueSet(last, exercise.sets);
   return el('section', { className: `result ${colour}` },
     el('strong', {}, verdicts[colour]),
-    rescue ? el('span', {}, `One more set of ${show(rescue.set)} makes it ${rescue.colour}.`) : null,
+    rescue ? el('span', {}, `One more set of ${sum(rescue.set)} makes it ${rescue.colour}.`) : null,
     rescue ? button('Use it', 'option', () => {
       Object.assign(view, { weight: rescue.set.weight, reps: rescue.set.reps });
       draw();
@@ -224,10 +240,9 @@ function bodyweightRow() {
   return el('label', { className: 'bodyweight' }, 'Your bodyweight', input, 'kg');
 }
 
-// If the app was closed mid-workout, go straight back to it.
-if (inWorkout) carryOn();
-else draw();
+show(screen); // a workout that was under way when the app closed opens again
+
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !inWorkout && !page) draw(); // keeps the day and time right
+  if (!document.hidden && screen.name === 'home') draw(); // keeps the day and time right
 });
-keepUpdated(() => !data.current && !page && draw());
+keepUpdated(() => screen.name === 'home' && draw());
