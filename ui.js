@@ -34,6 +34,6 @@ export function nameBox(value, label, rename) {
   const input = el('input', { id: 'name', className: 'title', type: 'text', value, label, autocomplete: 'off' });
   input.oninput = () => input.value.trim() && rename(input.value.trim());
   input.onfocus = () => input.select();
-  input.onkeydown = (event) => event.key === 'Enter' && input.blur();
+  input.onkeydown = (event) => { if (event.key === 'Enter') input.blur(); }; // braces matter: returning false would block the key
   return input;
 }

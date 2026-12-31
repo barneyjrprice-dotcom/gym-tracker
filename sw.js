@@ -1,6 +1,6 @@
 // Keeps a full copy of the app on the phone, so it opens with no signal.
 // stamp.js fills in the next two lines. A new version makes phones fetch a new copy.
-const VERSION = '4de5a0d181';
+const VERSION = '33cf16dd98';
 const FILES = ["app.js","charts.js","demo.js","exercise.js","exercises.js","icon.png","index.html","manifest.webmanifest","plan.js","progress.js","routine.js","rules.js","sessions.js","stats.js","style.css","ui.js","updates.js","workout.js"];
 
 const PREFIX = 'gym-tracker-';

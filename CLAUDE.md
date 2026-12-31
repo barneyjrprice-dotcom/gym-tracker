@@ -21,3 +21,4 @@ A free web app for the iPhone home screen. Log each set, see what beats last tim
 - Plain and working first, stylish last. The chosen "Steel" look goes on at the end.
 - Every screen has a way back to Home.
 - Allow for tiredness with the back-off set and nothing finer. It depends on rest times, which the app doesn't ask for.
+- Walkthroughs type with real key presses. Filling a box in directly hid a bug that blocked typing.
