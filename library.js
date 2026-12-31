@@ -731,6 +731,7 @@ Forearms|Farmer's walk|dumbbell|grip carry traps strongman
 Forearms|Suitcase carry|dumbbell|grip obliques core one arm
 Forearms|Dead hang|bodyweight|grip static hold shoulders
 Forearms|Wrist curl|dumbbell|forearms grip
+Forearms|Standing barbell wrist curl|barbell|forearms grip
 Forearms|Reverse wrist curl|dumbbell|forearms extensors
 Forearms|Reverse curl|ez bar|brachialis brachioradialis biceps
 Forearms|Gripper||grip hand squeeze crush

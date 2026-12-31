@@ -3,6 +3,8 @@
 
 # By name
 hammer curl                   | Hammer curl
+standing barbell wrist curl   | Standing barbell wrist curl
+barbell wrist curl            | Standing barbell wrist curl
 bench                         | Bench press
 curls                         | Barbell curl
 zercher                       | Zercher squats
