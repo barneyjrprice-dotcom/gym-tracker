@@ -20,6 +20,7 @@ export function start(data, now) {
 }
 
 // Saves the session with its date and times, and moves the routine on by one.
+// If the plan was changed during the workout, whatever it now says is next stays next.
 export function complete(data, now) {
   const { current } = data;
   const exercises = current.exercises.filter((exercise) => exercise.sets.length);
@@ -27,7 +28,7 @@ export function complete(data, now) {
   return {
     ...data,
     log: [...data.log, { ...current, finished: now, exercises }],
-    next: (data.next + 1) % data.routine.length,
+    next: nextSession(data).id === current.id ? (data.next + 1) % data.routine.length : data.next,
     current: null,
   };
 }

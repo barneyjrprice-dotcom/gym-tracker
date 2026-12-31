@@ -49,3 +49,15 @@ export function choices(data, sessionId, search) {
   const wanted = search.trim().toLowerCase().split(/\s+/);
   return [...all.values()].filter(({ name, muscle }) => wanted.every((word) => `${name} ${muscle}`.toLowerCase().includes(word)));
 }
+
+// Brings the workout you're in the middle of into line with a change to its session.
+// Anything already logged stays, even if its exercise was removed.
+export function updateWorkout(data) {
+  const { current } = data;
+  const session = data.routine.find(({ id }) => id === current?.id);
+  if (!session) return data;
+  const logged = (id) => current.exercises.find((exercise) => exercise.id === id)?.sets ?? [];
+  const kept = current.exercises.filter(({ id, sets }) => sets.length && !session.exercises.some((exercise) => exercise.id === id));
+  const exercises = [...kept, ...session.exercises.map((exercise) => ({ ...exercise, sets: logged(exercise.id) }))];
+  return exercises.length ? { ...data, current: { ...current, name: session.name, exercises } } : { ...data, current: null };
+}

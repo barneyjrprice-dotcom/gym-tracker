@@ -16,3 +16,13 @@ export function typed(input) {
   const value = Number(input.value.replace(',', '.'));
   return input.value.trim() === '' || Number.isNaN(value) ? null : value;
 }
+
+// For anything that can't be undone: the first tap says what will happen, the second does it.
+export function tapTwice(text, warning, action) {
+  const node = button(text, 'plain', () => {
+    if (node.classList.contains('red')) return action();
+    node.classList.add('red');
+    node.textContent = warning;
+  });
+  return node;
+}

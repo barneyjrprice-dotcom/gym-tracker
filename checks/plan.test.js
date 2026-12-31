@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addExercise, addSession, changeExercise, choices, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession } from '../plan.js';
+import { addExercise, addSession, changeExercise, choices, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession, updateWorkout } from '../plan.js';
 import { complete, lastSets, nextSession, start } from '../workout.js';
 import { exercises } from '../exercises.js';
 
@@ -71,6 +71,31 @@ test('search finds exercises by name or muscle, and hides what is already in the
   assert.equal(names(choices(fresh(), 'push', 'incline  PRESS')), 'Incline bench press, Incline dumbbell press');
   assert.ok(choices(fresh(), 'push', 'calves').length > 0);
   assert.ok(!choices(fresh(), 'pull', '').some((exercise) => exercise.id === 'row'));
+});
+
+test('changing a session during its workout changes the workout, and keeps what was logged', () => {
+  let data = start(makeNext(fresh(), 'pull'), '2027-01-01T10:00:00Z');
+  data.current.exercises[0].sets = [{ weight: 80, reps: 8 }];
+  data = updateWorkout(addExercise(data, 'pull', { id: 'shrug', name: 'Shrugs' }));
+  assert.equal(names(data.current.exercises), 'Row, Curl, Shrugs');
+  data = updateWorkout(removeExercise(removeExercise(data, 'pull', 'row'), 'pull', 'curl'));
+  assert.equal(names(data.current.exercises), 'Row, Shrugs'); // Row has a set, so it stays
+  assert.deepEqual(data.current.exercises[0].sets, [{ weight: 80, reps: 8 }]);
+});
+
+test('changing a different session leaves the workout alone', () => {
+  const data = start(makeNext(fresh(), 'pull'), '2027-01-01T10:00:00Z');
+  assert.deepEqual(updateWorkout(renameSession(data, 'legs', 'Legs')).current, data.current);
+});
+
+test('choosing another session, or removing this one, during a workout decides what comes next', () => {
+  const going = () => {
+    const data = start(makeNext(fresh(), 'pull'), '2027-01-01T10:00:00Z');
+    data.current.exercises[0].sets = [{ weight: 80, reps: 8 }];
+    return data;
+  };
+  assert.equal(nextSession(complete(makeNext(going(), 'legs'), 'later')).name, 'Leg day');
+  assert.equal(nextSession(complete(removeSession(going(), 'pull'), 'later')).name, 'Push day');
 });
 
 test('no two exercises in the list share an id or a name', () => {

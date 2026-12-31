@@ -37,7 +37,7 @@ nav { display: flex; align-items: center; justify-content: space-between; }
 
 header { position: relative; }
 .menu { position: absolute; top: 0; right: 0; padding: 0 18px; border-radius: 22px; background: var(--fill); font-weight: 600; }
-.back { padding-right: 20px; font-weight: 600; }
+.back { align-self: flex-start; padding-right: 20px; font-weight: 600; }
 .row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
 .open { flex: 1; min-width: 0; display: grid; padding: 12px 0; text-align: left; }
 .name { font-size: 20px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }

@@ -2,7 +2,7 @@
 import { muscles } from './exercises.js';
 import * as plan from './plan.js';
 import { lastSets, nextSession } from './workout.js';
-import { button, el, typed } from './ui.js';
+import { button, el, tapTwice, typed } from './ui.js';
 
 // app gives these screens the data, a way to save it, and a way to move between screens.
 export function planScreen(app, page) {
@@ -123,12 +123,4 @@ function nameBox(value, label, rename) {
   return input;
 }
 
-// Needs a second tap, and says that past workouts are safe.
-function removeButton(text, remove) {
-  const node = button(text, 'plain', () => {
-    if (node.classList.contains('red')) return remove();
-    node.classList.add('red');
-    node.textContent = 'Tap again to remove. Past workouts are kept.';
-  });
-  return node;
-}
+const removeButton = (text, remove) => tapTwice(text, 'Tap again to remove. Past workouts are kept.', remove);

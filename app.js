@@ -2,8 +2,10 @@
 import { exerciseColour, rescueSet, setColour, targets } from './rules.js';
 import { complete, lastSets, nextSession, start } from './workout.js';
 import { routine } from './routine.js';
+import { updateWorkout } from './plan.js';
 import { planScreen } from './sessions.js';
-import { button, el, typed } from './ui.js';
+import { button, el, tapTwice, typed } from './ui.js';
+import { keepUpdated, updateWaiting } from './updates.js';
 
 // ---- The data, kept on this phone only
 const KEY = 'gym-tracker';
@@ -16,13 +18,14 @@ function save(changed) {
 // ---- What is on screen. `editing` is the logged set being corrected, if any.
 let view = { at: 0, editing: null, weight: null, reps: null };
 
-// Which plan screen is open, or null for Home.
+// Which plan screen is open, or null for Home. A workout covers both until you leave it.
 let page = null;
+let inWorkout = Boolean(data.current);
 const plan = {
   data: () => data,
-  save,
+  save: (changed) => save(updateWorkout(changed)),
   change: (how, ...args) => {
-    save(how(data, ...args));
+    save(updateWorkout(how(data, ...args)));
     draw();
   },
   go: (to) => {
@@ -38,14 +41,16 @@ const words = { green: 'Beats last time', amber: 'Level with last time', red: 'B
 const verdicts = { green: 'Progress', amber: 'Level', red: 'Down' };
 
 function draw() {
-  document.getElementById('screen').replaceChildren(...(data.current ? workoutScreen() : page ? planScreen(plan, page) : homeScreen()));
+  if (updateWaiting() && !data.current && !page) return location.reload();
+  document.getElementById('screen').replaceChildren(...(inWorkout ? workoutScreen() : page ? planScreen(plan, page) : homeScreen()));
   live();
 }
 
 // ---- Home
 function homeScreen() {
   const now = new Date();
-  const session = nextSession(data);
+  const { current } = data;
+  const session = current ?? nextSession(data);
   const last = data.log.at(-1);
   const empty = session.exercises.length === 0;
   return [
@@ -56,12 +61,17 @@ function homeScreen() {
     button([
       el('span', { className: 'big' }, session.name),
       el('span', {}, session.exercises.map((exercise) => exercise.name).join(', ')),
-      el('span', { className: 'go' }, empty ? 'Add exercises' : 'Start'),
+      el('span', { className: 'go' }, current ? 'Carry on' : empty ? 'Add exercises' : 'Start'),
     ], 'session', () => {
+      if (current) return carryOn();
       if (empty) return plan.go({ name: 'session', session: session.id });
       save(start(data, new Date().toISOString()));
       open(0);
     }),
+    current ? tapTwice('Cancel this workout', 'Tap again to cancel. Its sets will be lost.', () => {
+      save({ ...data, current: null });
+      draw();
+    }) : null,
     last ? el('p', { className: 'quiet' }, `Last done: ${last.name}, ${new Date(last.finished).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`) : null,
   ].filter(Boolean);
 }
@@ -69,8 +79,18 @@ const time = (date) => date.toLocaleTimeString('en-GB', { hour: '2-digit', minut
 
 // ---- During a workout
 function open(at) {
+  inWorkout = true;
   view = { at, editing: null };
   fill();
+  draw();
+  scrollTo(0, 0);
+}
+
+// Picks a workout back up at the last exercise with a set logged.
+const carryOn = () => open(Math.max(0, data.current.exercises.findLastIndex((exercise) => exercise.sets.length)));
+
+function leave() {
+  inWorkout = false;
   draw();
   scrollTo(0, 0);
 }
@@ -94,6 +114,7 @@ function workoutScreen() {
   const isLast = view.at === exercises.length - 1;
 
   return [
+    button('‹ Home', 'back', leave),
     el('nav', {},
       button('‹', 'step', () => open(view.at - 1), 'Previous exercise', view.at === 0),
       el('span', { className: 'quiet' }, `${name}, ${view.at + 1} of ${exercises.length}`),
@@ -118,8 +139,7 @@ function workoutScreen() {
     button(isLast ? 'Complete session' : 'Next exercise', isLast ? 'main finish' : 'plain', () => {
       if (!isLast) return open(view.at + 1);
       save(complete(data, new Date().toISOString()));
-      draw();
-      scrollTo(0, 0);
+      leave();
     }),
   ].filter(Boolean);
 }
@@ -204,11 +224,10 @@ function bodyweightRow() {
   return el('label', { className: 'bodyweight' }, 'Your bodyweight', input, 'kg');
 }
 
-if (data.current) { // the app was closed mid-workout: carry on where the last set was logged
-  view.at = Math.max(0, data.current.exercises.findLastIndex((exercise) => exercise.sets.length));
-  fill();
-}
-draw();
+// If the app was closed mid-workout, go straight back to it.
+if (inWorkout) carryOn();
+else draw();
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !data.current && !page) draw(); // keeps the day and time right
+  if (!document.hidden && !inWorkout && !page) draw(); // keeps the day and time right
 });
+keepUpdated(() => !data.current && !page && draw());
