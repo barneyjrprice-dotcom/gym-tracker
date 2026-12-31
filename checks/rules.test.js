@@ -81,3 +81,8 @@ test('nothing is suggested when already green, or when one set cannot help', () 
   assert.equal(rescueSet(last, readSets('100 x 5, 100 x 4, 100 x 4')), null);
   assert.equal(rescueSet([], readSets('100 x 5')), null);
 });
+
+test('the extra set suggested is one you could really do, not a jump in reps', () => {
+  const sets = [{ weight: 42.5, reps: 12 }, { weight: 42.5, reps: 10 }, { weight: 35, reps: 12 }];
+  assert.deepEqual(rescueSet(sets, sets), { set: { weight: 42.5, reps: 9 }, colour: 'green' }); // it used to say 35 x 17
+});

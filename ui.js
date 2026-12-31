@@ -26,3 +26,14 @@ export function tapTwice(text, warning, action) {
   });
   return node;
 }
+
+export const back = (text, onclick) => el('nav', {}, button(`‹ ${text}`, 'back', onclick));
+
+// The big title, which is also where you rename it. An empty name is ignored.
+export function nameBox(value, label, rename) {
+  const input = el('input', { id: 'name', className: 'title', type: 'text', value, label, autocomplete: 'off' });
+  input.oninput = () => input.value.trim() && rename(input.value.trim());
+  input.onfocus = () => input.select();
+  input.onkeydown = (event) => event.key === 'Enter' && input.blur();
+  return input;
+}

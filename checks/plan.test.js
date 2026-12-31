@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addExercise, addSession, changeExercise, choices, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession, updateWorkout } from '../plan.js';
+import { addExercise, addSession, allExercises, canDelete, changeExercise, createExercise, deleteExercise, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession, search, updateWorkout } from '../plan.js';
 import { complete, lastSets, nextSession, start } from '../workout.js';
 import { exercises } from '../exercises.js';
 
@@ -62,15 +62,30 @@ test('renaming an exercise keeps its history and changes it in every session', (
 test('removing an exercise keeps its history, and it can be put back', () => {
   let data = trained();
   for (const { id } of data.routine) data = removeExercise(data, id, 'row');
-  const [found] = choices(data, 'pull', 'row').filter((exercise) => exercise.id === 'row');
+  const found = allExercises(data).find((exercise) => exercise.id === 'row');
   assert.deepEqual(found, row); // the exercise, without old sets attached
   assert.deepEqual(lastSets(addExercise(data, 'pull', found), 'row'), [{ weight: 80, reps: 8 }]);
 });
 
-test('search finds exercises by name or muscle, and hides what is already in the session', () => {
-  assert.equal(names(choices(fresh(), 'push', 'incline  PRESS')), 'Incline bench press, Incline dumbbell press');
-  assert.ok(choices(fresh(), 'push', 'calves').length > 0);
-  assert.ok(!choices(fresh(), 'pull', '').some((exercise) => exercise.id === 'row'));
+test('search finds exercises by name or muscle', () => {
+  assert.equal(names(search(exercises, 'incline  PRESS')), 'Incline bench press, Incline dumbbell press');
+  assert.equal(names(search(exercises, 'calves')), 'Standing calf raise, Seated calf raise');
+});
+
+test('an exercise can be made or changed without being in a session', () => {
+  let data = createExercise(fresh(), { id: 'new', name: 'Zottman curl', muscle: 'Biceps', step: 2 });
+  data = changeExercise(data, 'new', { name: 'Zottman curl, seated' });
+  data = changeExercise(data, 'squat', { step: 5 });
+  assert.equal(allExercises(data).find(({ id }) => id === 'new').name, 'Zottman curl, seated');
+  assert.equal(allExercises(data).find(({ id }) => id === 'squat').step, 5);
+});
+
+test('only an exercise you made and never did can be deleted', () => {
+  const data = addExercise(createExercise(trained(), curl), 'legs', curl);
+  assert.equal(canDelete(data, 'curl'), true);
+  assert.equal(canDelete(data, 'row'), false); // done before
+  assert.equal(canDelete(data, 'squat'), false); // from the list
+  assert.ok(!allExercises(deleteExercise(data, 'curl')).some(({ id }) => id === 'curl'));
 });
 
 test('changing a session during its workout changes the workout, and keeps what was logged', () => {

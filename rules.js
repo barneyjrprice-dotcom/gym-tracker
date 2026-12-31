@@ -76,16 +76,23 @@ export const targets = (last, step) => [
 const better = { red: 0, amber: 1, green: 2 };
 
 // After all the sets: the one extra set that would lift the exercise a colour.
-// It stays at the last set's weight and asks for a rep less, as long as that
-// is still hard enough to count. Gives null when no single set would help.
+// It asks for a rep less than your last set, or more if that's too easy to count.
+// If that's more reps than you just managed, it goes back to an earlier weight
+// from today, and suggests whichever asks least of you.
+// Gives null when no single set would help.
 export function rescueSet(lastSets, nowSets) {
   const before = exerciseColour(lastSets, nowSets);
   if (before === null || before === 'green') return null;
   const working = nowSets.filter((set) => !set.warmup);
   const best = Math.max(...[...lastSets, ...working].filter((set) => !set.warmup).map(setScore));
-  const set = { ...working.at(-1) };
-  set.reps = Math.max(1, set.reps - 1);
-  while (repsLeft(set, best) > MOST_REPS_LEFT) set.reps += 1;
+  const latest = new Map(working.map((set) => [load(set), set])); // the last set at each weight
+  const options = [];
+  for (const done of [...latest.values()].reverse()) {
+    const set = { ...done, reps: Math.max(1, done.reps - 1) };
+    while (repsLeft(set, best) > MOST_REPS_LEFT) set.reps += 1;
+    options.push({ set, extra: set.reps - done.reps }); // extra: reps beyond what you just managed
+  }
+  const { set } = options[0].extra <= 0 ? options[0] : options.sort((a, b) => a.extra - b.extra)[0];
   const colour = exerciseColour(lastSets, [...nowSets, set]);
   return better[colour] > better[before] ? { set, colour } : null;
 }

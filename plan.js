@@ -31,23 +31,45 @@ export const addExercise = (data, sessionId, exercise) => changeSession(data, se
 export const moveExerciseUp = (data, sessionId, id) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: moveUp(exercises, id) }));
 export const removeExercise = (data, sessionId, id) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: without(exercises, id) }));
 
+// `mine` holds the exercises you've made or changed, whether or not a session uses them.
+const mine = (data) => data.mine ?? [];
+
 // An exercise keeps its id, and so its history. It changes in every session that uses it.
-export const changeExercise = (data, id, change) => ({
+export function changeExercise(data, id, change) {
+  const changed = { ...allExercises(data).find((exercise) => exercise.id === id), ...change };
+  return {
+    ...data,
+    mine: [...without(mine(data), id), changed],
+    routine: data.routine.map((session) => ({
+      ...session,
+      exercises: session.exercises.map((exercise) => (exercise.id === id ? changed : exercise)),
+    })),
+  };
+}
+
+export const createExercise = (data, exercise) => ({ ...data, mine: [...mine(data), exercise] });
+
+// Only for one you made and never did, so no workout is left without its exercise.
+export const canDelete = (data, id) => !library.some((exercise) => exercise.id === id)
+  && !data.log.some((session) => session.exercises.some((exercise) => exercise.id === id));
+export const deleteExercise = (data, id) => ({
   ...data,
-  routine: data.routine.map((session) => ({
-    ...session,
-    exercises: session.exercises.map((exercise) => (exercise.id === id ? { ...exercise, ...change } : exercise)),
-  })),
+  mine: without(mine(data), id),
+  routine: data.routine.map((session) => ({ ...session, exercises: without(session.exercises, id) })),
 });
 
-// What can be added to a session: the list, plus your own, less what's already in it.
-export function choices(data, sessionId, search) {
+// Every exercise there is: the list, plus the ones you've done, made or changed.
+export function allExercises(data) {
   const all = new Map();
-  const mine = [...data.log, ...data.routine].flatMap((session) => session.exercises);
-  for (const { sets, ...exercise } of [...library, ...mine]) all.set(exercise.id, exercise);
-  for (const { id } of data.routine.find((session) => session.id === sessionId).exercises) all.delete(id);
-  const wanted = search.trim().toLowerCase().split(/\s+/);
-  return [...all.values()].filter(({ name, muscle }) => wanted.every((word) => `${name} ${muscle}`.toLowerCase().includes(word)));
+  const used = [...data.log, ...data.routine].flatMap((session) => session.exercises);
+  for (const { sets, ...exercise } of [...library, ...used, ...mine(data)]) all.set(exercise.id, exercise);
+  return [...all.values()];
+}
+
+// Finds exercises by name or muscle.
+export function search(exercises, text) {
+  const wanted = text.trim().toLowerCase().split(/\s+/);
+  return exercises.filter(({ name, muscle }) => wanted.every((word) => `${name} ${muscle}`.toLowerCase().includes(word)));
 }
 
 // Brings the workout you're in the middle of into line with a change to its session.

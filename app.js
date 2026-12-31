@@ -2,17 +2,20 @@
 import { exerciseColour, rescueSet, setColour, targets } from './rules.js';
 import { complete, lastSets, nextSession, start } from './workout.js';
 import { routine } from './routine.js';
-import { updateWorkout } from './plan.js';
-import { planScreen } from './sessions.js';
+import { allExercises, updateWorkout } from './plan.js';
+import { sessionScreen, sessionsScreen } from './sessions.js';
+import { addScreen, exerciseScreen, exercisesScreen } from './exercise.js';
+import { glance, progressScreen } from './progress.js';
 import { button, el, tapTwice, typed } from './ui.js';
 import { keepUpdated, updateWaiting } from './updates.js';
 
 // ---- The data, kept on this phone only
 const KEY = 'gym-tracker';
-let data = JSON.parse(localStorage.getItem(KEY)) ?? { routine, next: 0, log: [], current: null, bodyweight: null };
+const isDemo = new URLSearchParams(location.search).has('demo'); // made-up workouts, never saved
+let data = isDemo ? (await import('./demo.js')).demo(new Date()) : JSON.parse(localStorage.getItem(KEY)) ?? { routine, next: 0, log: [], current: null, bodyweight: null };
 function save(changed) {
   data = changed;
-  localStorage.setItem(KEY, JSON.stringify(data));
+  if (!isDemo) localStorage.setItem(KEY, JSON.stringify(data));
 }
 
 // ---- What is on screen. `editing` is the logged set being corrected, if any.
@@ -29,14 +32,14 @@ function go(to) {
 }
 function show(to) {
   screen = to;
-  if (to.name === 'workout' && data.current) pickUp();
+  if (to.name === 'workout' && data.current) pickUp(to.exercise);
   draw();
   scrollTo(0, 0);
 }
 addEventListener('popstate', (event) => show(event.state ?? { name: 'home' }));
 
-// What the plan screens can do.
-const plan = {
+// What the other screens can do.
+const app = {
   data: () => data,
   save: (changed) => save(updateWorkout(changed)),
   change: (how, ...args) => {
@@ -53,13 +56,30 @@ const verdicts = { green: 'Progress', amber: 'Level', red: 'Down' };
 function draw() {
   if (updateWaiting() && screen.name === 'home') return location.reload();
   if (screen.name === 'workout' && !data.current) screen = { name: 'home' }; // finished or cancelled
-  const { name } = screen;
-  const isHome = name === 'home' || name === 'workout';
-  document.body.dataset.screen = name;
-  document.getElementById('screen').replaceChildren(...(name === 'home' ? homeScreen() : isHome ? workoutScreen() : planScreen(plan, screen)));
-  document.getElementById('tabs').replaceChildren(tab('Home', 'home', isHome), tab('Sessions', 'sessions', !isHome));
+  const session = data.routine.find(({ id }) => id === screen.session);
+  const exercise = screen.exercise && allExercises(data).find(({ id }) => id === screen.exercise);
+  const from = screen.from ?? { name: 'home' };
+  const screens = {
+    home: homeScreen,
+    workout: workoutScreen,
+    sessions: () => sessionsScreen(app),
+    session: () => (session ? sessionScreen(app, session) : sessionsScreen(app)), // it may have been removed since
+    add: () => (session ? addScreen(app, session, from) : sessionsScreen(app)),
+    exercises: () => exercisesScreen(app),
+    exercise: () => (exercise ? exerciseScreen(app, exercise, from) : exercisesScreen(app)),
+    progress: () => progressScreen(app, screen),
+  };
+  document.body.dataset.screen = screen.name;
+  document.getElementById('screen').replaceChildren(...[isDemo ? demoNote() : null, ...screens[screen.name]()].filter(Boolean));
+  const open = tabOf(screen);
+  document.getElementById('tabs').replaceChildren(...['Home', 'Sessions', 'Exercises', 'Progress'].map((text) => tab(text, text.toLowerCase(), text.toLowerCase() === open)));
   live();
 }
+
+// The tab a screen belongs to is the one you came from.
+const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', session: 'sessions' }[name] ?? name);
+
+const demoNote = () => el('p', { className: 'demo' }, 'Made-up workouts', button('Leave', 'plain', () => location.assign('./')));
 
 function tab(text, name, isOpen) {
   const node = button(text, 'tab', () => go({ name }));
@@ -91,6 +111,7 @@ function homeScreen() {
       save({ ...data, current: null });
       draw();
     }) : null,
+    glance(app),
     last ? el('p', { className: 'quiet' }, `Last done: ${last.name}, ${new Date(last.finished).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`) : null,
   ].filter(Boolean);
 }
@@ -104,9 +125,11 @@ function open(at) {
   scrollTo(0, 0);
 }
 
-// Picks a workout up at the last exercise with a set logged.
-function pickUp() {
-  view = { at: Math.max(0, data.current.exercises.findLastIndex((exercise) => exercise.sets.length)), editing: null };
+// Picks a workout up at the exercise asked for, or the last one with a set logged.
+function pickUp(id) {
+  const { exercises } = data.current;
+  const wanted = exercises.findIndex((exercise) => exercise.id === id);
+  view = { at: Math.max(0, wanted >= 0 ? wanted : exercises.findLastIndex((exercise) => exercise.sets.length)), editing: null };
   fill();
 }
 
@@ -157,6 +180,8 @@ function workoutScreen() {
       history.replaceState({ name: 'home' }, '');
       show({ name: 'home' });
     }),
+    data.routine.some(({ id }) => id === data.current.id) ? button('Add an exercise', 'plain', () =>
+      go({ name: 'add', session: data.current.id, from: { name: 'workout', exercise: exercise.id } })) : null,
   ].filter(Boolean);
 }
 
