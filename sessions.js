@@ -4,16 +4,20 @@ import { nextSession } from './workout.js';
 import { back, button, el, nameBox, tapTwice } from './ui.js';
 
 // app gives these screens the data, a way to save it, and a way to move between screens.
-// A list where tapping a row opens it, the arrow moves it up one place, and the cross
-// (if there is one) takes it out.
+// A list where tapping a row opens it, the arrow moves it up one place, and
+// Remove (if there is one) takes it out.
 const list = (items, detail, open, moveUp, remove) => el('ol', { className: 'sets' }, items.map((item, i) =>
   el('li', { className: 'row' },
     button([el('span', { className: 'name' }, item.name), el('span', { className: 'quiet' }, detail(item))], 'open', () => open(item)),
     i ? button('↑', 'step', () => moveUp(item), `Move ${item.name} up`) : null,
-    remove ? button('×', 'step', () => remove(item, i), `Remove ${item.name}`) : null)));
+    remove ? button('Remove', 'remove', () => remove(item), `Remove ${item.name}`) : null)));
 
 // The exercise just taken out of a session, so it can be put back.
 let removed = null;
+export function takeOut(app, session, exercise) {
+  removed = { session: session.id, exercise, at: session.exercises.findIndex(({ id }) => id === exercise.id) };
+  app.change(plan.removeExercise, session.id, exercise.id);
+}
 
 export function sessionsScreen(app) {
   const data = app.data();
@@ -43,10 +47,7 @@ export function sessionScreen(app, session) {
     session.exercises.length ? list(session.exercises, ({ muscle }) => muscle,
       ({ id }) => app.go({ name: 'exercise', exercise: id, from: here }),
       ({ id }) => app.change(plan.moveExerciseUp, session.id, id),
-      (exercise, at) => {
-        removed = { session: session.id, exercise, at };
-        app.change(plan.removeExercise, session.id, exercise.id);
-      }) : null,
+      (exercise) => takeOut(app, session, exercise)) : null,
     undo ? el('div', { className: 'demo' }, el('span', {}, `${removed.exercise.name} removed`),
       button('Undo', 'name', () => app.change(plan.addExercise, session.id, removed.exercise, removed.at))) : null,
     button('Add an exercise', 'main', () => {

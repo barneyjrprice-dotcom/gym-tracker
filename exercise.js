@@ -5,6 +5,7 @@ import * as plan from './plan.js';
 import { standing, timeline } from './stats.js';
 import { line, percent, shortDate } from './charts.js';
 import { status, statusLine } from './progress.js';
+import { takeOut } from './sessions.js';
 import { back, button, el, nameBox, tapTwice, typed } from './ui.js';
 
 const start = { muscle: muscles[0], step: 2.5 };
@@ -106,11 +107,16 @@ export function exerciseScreen(app, exercise, from) {
       : plan.removeExercise(app.data(), session.id, id));
     return el('label', {}, session.name, tick);
   };
-  const title = { exercises: 'Exercises', progress: 'Progress' }[from.name] ?? data.routine.find((session) => session.id === from.session)?.name ?? 'Sessions';
+  const opener = data.routine.find((session) => session.id === from.session); // the session you came from, if you did
+  const title = { exercises: 'Exercises', progress: 'Progress' }[from.name] ?? opener?.name ?? 'Sessions';
 
   return [
     back(title, () => app.go(from)),
     nameBox(exercise.name, 'Exercise name', (name) => change({ name })),
+    from.name === 'session' && opener?.exercises.some((item) => item.id === id) ? button(`Remove from ${opener.name}`, 'plain outline', () => {
+      takeOut(app, opener, exercise);
+      app.go(from);
+    }) : null,
     times.length ? chart(times, exercise) : null,
     el('h2', {}, 'In your sessions'),
     el('div', { className: 'fields' }, data.routine.map(inSession)),
