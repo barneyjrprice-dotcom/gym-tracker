@@ -1,0 +1,21 @@
+# Each line is one check. Add a line to add a check.
+# Sets are written weight x reps, with a comma between sets.
+#
+# Last time                    | This time                          | Colour | Why
+
+100 x 5, 100 x 5               | 102.5 x 5, 102.5 x 5               | green  | More weight, same reps
+100 x 5, 100 x 5               | 100 x 6, 100 x 6                   | green  | Same weight, one more rep on each set
+100 x 5, 100 x 5               | 100 x 5, 100 x 5, 100 x 5          | green  | An extra hard set
+100 x 5, 100 x 5               | 110 x 3, 110 x 3                   | green  | Stronger per set, even with less total weight moved
+100 x 5, 90 x 7, 80 x 9        | 102.5 x 5, 90 x 6, 80 x 9          | amber  | Effort moved between sets, nothing added
+100 x 5, 100 x 5               | 100 x 4, 100 x 5                   | red    | A rep lost and nothing gained
+
+# Edge cases
+100 x 5, 100 x 5               | 100 x 5, 100 x 5                   | amber  | Exactly the same as last time
+100 x 5, 100 x 5               | 100 x 5, 100 x 6                   | green  | One extra rep on one set
+20 x 12, 20 x 12, 20 x 12, 20 x 12, 20 x 12 | 20 x 13, 20 x 12, 20 x 12, 20 x 12, 20 x 12 | green | One extra rep still counts in a light, high-rep, five-set exercise
+100 x 5, 100 x 5, 100 x 5      | 100 x 5, 100 x 5                   | red    | A set lost and nothing gained
+
+# Proposed, waiting for Barney to decide
+100 x 5, 100 x 5               | 90 x 5, 90 x 5, 60 x 5             | amber  | A light extra set should not hide a drop
+100 x 5, 100 x 5, 100 x 5      | 105 x 5, 105 x 5                   | amber  | Better sets, but one is missing

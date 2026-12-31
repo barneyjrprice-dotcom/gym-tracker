@@ -1,0 +1,18 @@
+# Gym tracker
+
+A free web app for the iPhone home screen. Log each set, see what beats last time, complete the session, and the next one comes up.
+
+## How to work here
+- Run `npm run check` after every change and show the result. Never change an example to make a check pass.
+- Explain a change in plain words before making it.
+- After two failed fixes for the same problem, stop and restart with a clearer instruction.
+- When something is corrected, add the rule as one line below.
+
+## Fixed decisions
+- No AI, no server, no logins. Workout data stays on the phone and never goes in this repository.
+- `rules.js` holds all the scoring. Screens ask it for colours and never work them out themselves.
+- `checks/examples.txt` is the agreed behaviour, written so a non-coder can read it and add to it.
+- Sessions follow their order in the routine, not the weekday.
+
+## Rules from corrections
+- Adding a rep or a set at the same weight always counts as progress, however small it is in the total.

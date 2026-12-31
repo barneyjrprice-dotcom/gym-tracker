@@ -1,0 +1,8 @@
+{
+  "name": "gym-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --test --test-reporter=spec \"checks/*.test.js\""
+  }
+}
