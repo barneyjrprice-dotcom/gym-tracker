@@ -54,6 +54,11 @@ button:disabled { opacity: .35; }
 
 .demo { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-radius: 14px; background: var(--fill); }
 
+.note { margin: 20px 0 12px; }
+#screen .found { gap: 16px; }
+.found > :last-child { flex: none; max-width: 45%; text-align: right; font-size: 15px; }
+.box::placeholder { color: var(--quiet); }
+
 /* Progress. Colours always come with a word, a legend or a readout. */
 .block.green, .key.green { background: var(--up); } .block.amber, .key.amber { background: var(--same); }
 .block.red, .key.red { background: var(--worse); } .block.first, .key.first { background: var(--none); }

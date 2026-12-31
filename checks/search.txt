@@ -1,0 +1,57 @@
+# Each line is one check on search. Add a line to add a check.
+# What you type               | What should be in the first six
+
+# By name
+hammer curl                   | Hammer curl
+bench                         | Bench press
+curls                         | Barbell curl
+zercher                       | Zercher squats
+pull ups                      | Pull-ups
+pullups                       | Pull-ups
+press ups                     | Push-up
+zott                          | Zottman curl
+
+# By what it does
+pecs                          | Bench press
+upper chest                   | Incline dumbbell press
+lower chest                   | Dips
+rear delts                    | Rear delt fly
+side delts                    | Lateral raise
+wider back                    | Lat pulldown
+back thickness                | Barbell row
+guns                          | Barbell curl
+arm day                       | Triceps pushdown
+booty                         | Hip thrust
+six pack                      | Cable crunch
+inner thigh                   | Hip adduction machine
+grip strength                 | Farmer's walk
+rotator cuff                  | External rotation
+hinge                         | Romanian deadlift
+leg day                       | Squat
+chest exercises               | Bench press
+something for hamstrings      | Romanian deadlift
+posterior chain               | Romanian deadlift
+
+# Mixed: meaning and equipment
+chest no equipment            | Push-up
+back no equipment             | Pull-ups
+dumbbell shoulders            | Dumbbell shoulder press
+cable triceps                 | Triceps pushdown
+kettlebell legs               | Kettlebell swing
+single leg quads              | Bulgarian split squat
+machine chest                 | Chest press machine
+bands rear delts              | Band pull-apart
+
+# Short names
+rdl                           | Romanian deadlift
+ohp                           | Overhead press
+bss                           | Bulgarian split squat
+db row                        | Dumbbell row
+ghr                           | Glute-ham raise
+
+# Typing mistakes
+bulgarain                     | Bulgarian split squat
+romainian                     | Romanian deadlift
+tricep pushdwon               | Triceps pushdown
+lateral riase                 | Lateral raise
+skullcrusher                  | Skull crushers

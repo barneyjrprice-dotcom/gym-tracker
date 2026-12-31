@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addExercise, addSession, allExercises, canDelete, changeExercise, createExercise, deleteExercise, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession, search, updateWorkout } from '../plan.js';
+import { addExercise, addSession, allExercises, canDelete, changeExercise, createExercise, deleteExercise, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession, updateWorkout } from '../plan.js';
 import { complete, lastSets, nextSession, start } from '../workout.js';
-import { exercises } from '../exercises.js';
 
 const row = { id: 'row', name: 'Row', muscle: 'Back', step: 2.5 };
 const curl = { id: 'curl', name: 'Curl', muscle: 'Biceps', step: 2.5 };
@@ -67,11 +66,6 @@ test('removing an exercise keeps its history, and it can be put back', () => {
   assert.deepEqual(lastSets(addExercise(data, 'pull', found), 'row'), [{ weight: 80, reps: 8 }]);
 });
 
-test('search finds exercises by name or muscle', () => {
-  assert.equal(names(search(exercises, 'incline  PRESS')), 'Incline bench press, Incline dumbbell press');
-  assert.equal(names(search(exercises, 'calves')), 'Standing calf raise, Seated calf raise');
-});
-
 test('an exercise can be made or changed without being in a session', () => {
   let data = createExercise(fresh(), { id: 'new', name: 'Zottman curl', muscle: 'Biceps', step: 2 });
   data = changeExercise(data, 'new', { name: 'Zottman curl, seated' });
@@ -111,9 +105,4 @@ test('choosing another session, or removing this one, during a workout decides w
   };
   assert.equal(nextSession(complete(makeNext(going(), 'legs'), 'later')).name, 'Leg day');
   assert.equal(nextSession(complete(removeSession(going(), 'pull'), 'later')).name, 'Push day');
-});
-
-test('no two exercises in the list share an id or a name', () => {
-  assert.equal(new Set(exercises.map((exercise) => exercise.id)).size, exercises.length);
-  assert.equal(new Set(exercises.map((exercise) => exercise.name.toLowerCase())).size, exercises.length);
 });

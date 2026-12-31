@@ -1,42 +1,78 @@
-// The exercises you can pick from. Anything missing can be typed in on the phone.
-// Each line: id, name, the next weight up in kilos, and whether your bodyweight counts.
-const byMuscle = {
-  Back: [
-    ['pull-up', 'Pull-ups', 2.5, true], ['chin-up', 'Chin-ups', 2.5, true],
-    ['barbell-row', 'Barbell row, raised', 2.5], ['barbell-row-floor', 'Barbell row', 2.5],
-    ['dumbbell-row', 'Dumbbell row', 2], ['chest-supported-row', 'Chest-supported row', 2.5],
-    ['cable-row', 'Seated cable row', 2.5], ['t-bar-row', 'T-bar row', 2.5],
-    ['lat-pulldown', 'Lat pulldown', 2.5], ['pullover', 'Cable pullover', 2.5], ['deadlift', 'Deadlift', 2.5],
-  ],
-  Chest: [
-    ['bench-press', 'Bench press', 2.5], ['incline-bench-press', 'Incline bench press', 2.5],
-    ['dumbbell-press', 'Dumbbell press', 2], ['incline-dumbbell-press', 'Incline dumbbell press', 2],
-    ['chest-press', 'Chest press machine', 2.5], ['cable-fly', 'Cable fly', 2.5], ['pec-deck', 'Pec deck', 2.5],
-    ['dip', 'Dips', 2.5, true],
-  ],
-  Shoulders: [
-    ['shoulder-press', 'Shoulder press', 2.5], ['dumbbell-shoulder-press', 'Dumbbell shoulder press', 2],
-    ['lateral-raise', 'Lateral raise', 1], ['cable-lateral-raise', 'Cable lateral raise', 1],
-    ['rear-delt-fly', 'Rear delt fly', 1], ['face-pull', 'Face pull', 2.5], ['shrug', 'Shrugs', 2.5],
-  ],
-  Biceps: [
-    ['barbell-curl', 'Barbell curl', 2.5], ['dumbbell-curl', 'Dumbbell curl', 2], ['hammer-curl', 'Hammer curl', 2],
-    ['incline-curl', 'Incline curl', 2], ['preacher-curl', 'Preacher curl', 2.5], ['cable-curl', 'Cable curl', 2.5],
-  ],
-  Triceps: [
-    ['triceps-pushdown', 'Triceps pushdown', 2.5], ['overhead-extension', 'Overhead triceps extension', 2.5],
-    ['skull-crusher', 'Skull crushers', 2.5], ['close-grip-bench', 'Close-grip bench press', 2.5],
-  ],
-  Quads: [
-    ['squat', 'Squat', 2.5], ['front-squat', 'Front squat', 2.5], ['hack-squat', 'Hack squat', 5], ['leg-press', 'Leg press', 5],
-    ['leg-extension', 'Leg extension', 2.5], ['split-squat', 'Bulgarian split squat', 2], ['lunge', 'Lunges', 2],
-  ],
-  Hamstrings: [['romanian-deadlift', 'Romanian deadlift', 2.5], ['lying-leg-curl', 'Lying leg curl', 2.5], ['seated-leg-curl', 'Seated leg curl', 2.5]],
-  Glutes: [['hip-thrust', 'Hip thrust', 5], ['glute-kickback', 'Cable glute kickback', 2.5]],
-  Calves: [['standing-calf-raise', 'Standing calf raise', 2.5], ['seated-calf-raise', 'Seated calf raise', 2.5]],
-  Abs: [['cable-crunch', 'Cable crunch', 2.5], ['leg-raise', 'Hanging leg raise', 1, true]],
-};
+// Every exercise you can pick from: the everyday ones here, then the long list in library.js.
+import { library } from './library.js';
 
-export const muscles = Object.keys(byMuscle);
-export const exercises = muscles.flatMap((muscle) =>
-  byMuscle[muscle].map(([id, name, step, bodyweight]) => ({ id, name, muscle, step, ...(bodyweight && { bodyweight }) })));
+export const muscles = ['Back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves', 'Abs', 'Lower back', 'Traps', 'Forearms', 'Neck'];
+
+// Each line: muscle | id | name | equipment | words that help search find it
+const everyday = `
+Back|pull-up|Pull-ups|bodyweight|lats biceps weighted belt
+Back|chin-up|Chin-ups|bodyweight|lats biceps underhand weighted belt
+Back|barbell-row|Barbell row, raised|barbell|middle back lats bent over pendlay plates
+Back|barbell-row-floor|Barbell row|barbell|middle back lats bent over
+Back|dumbbell-row|Dumbbell row|dumbbell|lats middle back one arm single arm
+Back|chest-supported-row|Chest-supported row|dumbbell|middle back lats incline
+Back|cable-row|Seated cable row|cable|middle back lats
+Back|t-bar-row|T-bar row|barbell|middle back lats landmine
+Back|lat-pulldown|Lat pulldown|cable|lats biceps
+Back|pullover|Cable pullover|cable|lats straight-arm pulldown
+Back|deadlift|Deadlift|barbell|lower back glutes hamstrings conventional powerlifting
+Chest|bench-press|Bench press|barbell|triceps flat powerlifting
+Chest|incline-bench-press|Incline bench press|barbell|upper chest
+Chest|dumbbell-press|Dumbbell press|dumbbell|bench flat triceps
+Chest|incline-dumbbell-press|Incline dumbbell press|dumbbell|upper chest bench
+Chest|chest-press|Chest press machine|machine|bench triceps
+Chest|cable-fly|Cable fly|cable|crossover inner chest
+Chest|pec-deck|Pec deck|machine|butterfly machine fly inner chest
+Chest|dip|Dips|bodyweight|lower chest triceps parallel bar weighted belt
+Shoulders|shoulder-press|Shoulder press|barbell|overhead military front delts seated
+Shoulders|dumbbell-shoulder-press|Dumbbell shoulder press|dumbbell|overhead front delts seated
+Shoulders|lateral-raise|Lateral raise|dumbbell|side delts
+Shoulders|cable-lateral-raise|Cable lateral raise|cable|side delts
+Shoulders|rear-delt-fly|Rear delt fly|dumbbell|rear delts reverse
+Shoulders|face-pull|Face pull|cable|rear delts rope posture
+Biceps|barbell-curl|Barbell curl|barbell|arms
+Biceps|dumbbell-curl|Dumbbell curl|dumbbell|arms
+Biceps|hammer-curl|Hammer curl|dumbbell|brachialis forearms arms
+Biceps|incline-curl|Incline curl|dumbbell|long head stretch
+Biceps|preacher-curl|Preacher curl|ez bar|short head
+Biceps|cable-curl|Cable curl|cable|arms
+Triceps|triceps-pushdown|Triceps pushdown|cable|pressdown arms
+Triceps|overhead-extension|Overhead triceps extension|cable|long head rope
+Triceps|skull-crusher|Skull crushers|ez bar|lying triceps extension long head
+Triceps|close-grip-bench|Close-grip bench press|barbell|chest
+Quads|squat|Squat|barbell|back squat glutes powerlifting
+Quads|front-squat|Front squat|barbell|glutes
+Quads|hack-squat|Hack squat|machine|glutes
+Quads|leg-press|Leg press|machine|glutes
+Quads|leg-extension|Leg extension|machine|knee
+Quads|split-squat|Bulgarian split squat|dumbbell|glutes one leg single leg bss
+Quads|lunge|Lunges|dumbbell|glutes one leg
+Hamstrings|romanian-deadlift|Romanian deadlift|barbell|rdl glutes hinge
+Hamstrings|lying-leg-curl|Lying leg curl|machine|hamstring curl
+Hamstrings|seated-leg-curl|Seated leg curl|machine|hamstring curl
+Glutes|hip-thrust|Hip thrust|barbell|glute bridge
+Glutes|glute-kickback|Cable glute kickback|cable|one leg
+Calves|standing-calf-raise|Standing calf raise|machine|gastrocnemius
+Calves|seated-calf-raise|Seated calf raise|machine|soleus
+Abs|cable-crunch|Cable crunch|cable|rope kneeling
+Abs|leg-raise|Hanging leg raise|bodyweight|lower abs
+Traps|shrug|Shrugs|barbell|upper traps
+`.trim().split('\n').map((line) => line.split('|'));
+
+// The next weight up in kilos. It can be changed for any exercise on its page.
+const steps = { dumbbell: 2, kettlebell: 4 };
+const small = ['lateral-raise', 'cable-lateral-raise', 'rear-delt-fly'];
+const large = ['hack-squat', 'leg-press', 'hip-thrust'];
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const details = new Map();
+const make = (muscle, id, name, equipment, words) => {
+  details.set(id, { equipment, words });
+  const step = small.includes(id) ? 1 : large.includes(id) ? 5 : steps[equipment] ?? 2.5;
+  return { id, name, muscle, step, ...(equipment === 'bodyweight' && { bodyweight: true }) };
+};
+export const common = everyday.map((line) => make(...line));
+export const exercises = [...common, ...library.map(([muscle, name, equipment, words]) => make(muscle, slug(name), name, equipment, words))];
+
+// The equipment and extra words for an exercise, or empty ones if you made it.
+export const detailsOf = (id) => details.get(id) ?? { equipment: '', words: '' };

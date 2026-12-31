@@ -1,5 +1,6 @@
 // The Exercises screen, the page for one exercise, and picking one to add.
-import { muscles } from './exercises.js';
+import { detailsOf, muscles } from './exercises.js';
+import { search } from './search.js';
 import * as plan from './plan.js';
 import { standing, timeline } from './stats.js';
 import { line, percent, shortDate } from './charts.js';
@@ -7,49 +8,76 @@ import { status, statusLine } from './progress.js';
 import { back, button, el, nameBox, tapTwice, typed } from './ui.js';
 
 const start = { muscle: muscles[0], step: 2.5 };
+const PAGE = 30;
+const about = ({ id, muscle }) => el('span', { className: 'quiet' }, [muscle, detailsOf(id).equipment].filter(Boolean).join(', '));
 
-// A search box over a list grouped by muscle, with your own first. Typing a name that isn't there offers to make it.
-function picker(app, exercises, detail, pick, { taken = [], yours = () => false } = {}) {
+// A search box. Empty, it shows your own exercises and the muscles to browse.
+// Typing a name that isn't there offers to make it.
+function picker(app, exercises, pick, { detail = about, taken = [], query = '' } = {}) {
+  const data = app.data();
+  const used = new Set([...data.routine, ...data.log].flatMap((session) => session.exercises.map(({ id }) => id)));
   const results = el('div', {});
-  const box = el('input', { id: 'search', className: 'box', type: 'text', placeholder: 'Search or type a new one', label: 'Search exercises', autocomplete: 'off' });
-  const listed = (title, items) => (items.length ? [
-    el('h2', {}, title),
-    el('ul', { className: 'sets' }, items.map((exercise) => el('li', {}, button([el('span', { className: 'name' }, exercise.name), detail(exercise)], 'logged', () => pick(exercise))))),
-  ] : []);
-  box.oninput = () => {
-    const name = box.value.trim();
-    const found = plan.search(exercises, name);
-    const isNew = name && ![...exercises, ...taken].some((exercise) => exercise.name.toLowerCase() === name.toLowerCase());
-    const rest = found.filter((exercise) => !yours(exercise));
-    results.replaceChildren(
-      ...listed('Yours', found.filter(yours)),
-      ...[...new Set(rest.map(({ muscle }) => muscle))].flatMap((muscle) => listed(muscle, rest.filter((exercise) => exercise.muscle === muscle))),
-      ...(isNew ? [button(`Add “${name}”`, found.length ? 'plain wide' : 'main wide', () => {
+  const box = el('input', { id: 'search', className: 'box', type: 'search', placeholder: 'Try “rear delts” or “db row”', label: 'Search exercises', autocomplete: 'off', value: query });
+  const list = (items) => el('ul', { className: 'sets' }, items.map((exercise) => el('li', {},
+    button([el('span', { className: 'name' }, exercise.name), detail(exercise)], 'logged found', () => pick(exercise, box.value)))));
+
+  const browse = () => {
+    const yours = exercises.filter(({ id }) => used.has(id));
+    return [
+      ...(yours.length ? [el('h2', {}, 'Yours'), list(yours)] : []),
+      el('h2', {}, `All ${exercises.length}`),
+      el('ul', { className: 'sets' }, muscles.map((muscle) => el('li', {}, button([
+        el('span', { className: 'name' }, muscle),
+        el('span', { className: 'quiet' }, String(exercises.filter((exercise) => exercise.muscle === muscle).length)),
+      ], 'logged', () => {
+        box.value = muscle;
+        box.oninput();
+        scrollTo(0, 0);
+      })))),
+    ];
+  };
+  const find = (name, many = PAGE) => {
+    const { found, all } = search(exercises, name);
+    const isNew = ![...exercises, ...taken].some((exercise) => exercise.name.toLowerCase() === name.toLowerCase());
+    results.replaceChildren(...[
+      found.length && !all ? el('p', { className: 'quiet note' }, 'Nothing fits all of that. The closest:') : null,
+      found.length ? list(found.slice(0, many)) : null,
+      found.length > many ? button('Show more', 'plain wide', () => find(name, many + PAGE)) : null,
+      isNew ? button(`Make “${name}”`, found.length ? 'plain wide' : 'main wide', () => {
         const exercise = { id: crypto.randomUUID(), name, ...start, ...(found[0] && { muscle: found[0].muscle }) };
         app.save(plan.createExercise(app.data(), exercise));
-        pick(exercise, true);
-      })] : []));
+        pick(exercise, box.value, true);
+      }) : null,
+    ].filter(Boolean));
   };
-  box.oninput();
+  box.oninput = () => {
+    const name = box.value.trim();
+    history.replaceState({ ...history.state, query: name }, ''); // so going back finds the same search
+    if (name) find(name);
+    else results.replaceChildren(...browse());
+  };
+  box.onkeydown = (event) => { if (event.key === 'Enter') box.blur(); };
+  if (query) find(query);
+  else results.replaceChildren(...browse());
   return [box, results];
 }
 
-export function exercisesScreen(app) {
+export function exercisesScreen(app, { query } = {}) {
   const data = app.data();
-  const inSessions = new Set(data.routine.flatMap(({ exercises }) => exercises.map(({ id }) => id)));
-  const done = new Map(plan.allExercises(data).map(({ id }) => [id, timeline(data, id)]).filter(([, times]) => times.length));
-  const yours = ({ id }) => inSessions.has(id) || done.has(id);
-  const detail = ({ id }) => (done.has(id) ? statusLine(standing(done.get(id))) : '');
+  const detail = (exercise) => {
+    const times = timeline(data, exercise.id);
+    return times.length ? statusLine(standing(times)) : about(exercise);
+  };
   return [
     el('h1', {}, 'Exercises'),
-    ...picker(app, plan.allExercises(data), detail, ({ id }) => app.go({ name: 'exercise', exercise: id, from: { name: 'exercises' } }), { yours }),
+    ...picker(app, plan.allExercises(data), ({ id }, typed) => app.go({ name: 'exercise', exercise: id, from: { name: 'exercises', query: typed } }), { detail, query }),
   ];
 }
 
 // Picking an exercise for a session, from its page or in the middle of its workout.
-export function addScreen(app, session, from) {
+export function addScreen(app, session, from, query) {
   const taken = session.exercises;
-  const pick = (exercise, isNew) => {
+  const pick = (exercise, typed, isNew) => {
     app.save(plan.addExercise(app.data(), session.id, exercise));
     if (from.name === 'workout') return app.go({ name: 'workout', exercise: exercise.id });
     app.go(isNew ? { name: 'exercise', exercise: exercise.id, from } : from); // a new one opens, to set its muscle
@@ -57,7 +85,7 @@ export function addScreen(app, session, from) {
   return [
     back(from.name === 'workout' ? 'Workout' : session.name, () => app.go(from)),
     el('h1', {}, 'Add an exercise'),
-    ...picker(app, plan.allExercises(app.data()).filter(({ id }) => !taken.some((exercise) => exercise.id === id)), () => '', pick, { taken }),
+    ...picker(app, plan.allExercises(app.data()).filter(({ id }) => !taken.some((exercise) => exercise.id === id)), pick, { taken, query }),
   ];
 }
 

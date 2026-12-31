@@ -64,8 +64,8 @@ function draw() {
     workout: workoutScreen,
     sessions: () => sessionsScreen(app),
     session: () => (session ? sessionScreen(app, session) : sessionsScreen(app)), // it may have been removed since
-    add: () => (session ? addScreen(app, session, from) : sessionsScreen(app)),
-    exercises: () => exercisesScreen(app),
+    add: () => (session ? addScreen(app, session, from, screen.query) : sessionsScreen(app)),
+    exercises: () => exercisesScreen(app, screen),
     exercise: () => (exercise ? exerciseScreen(app, exercise, from) : exercisesScreen(app)),
     progress: () => progressScreen(app, screen),
   };
@@ -169,7 +169,7 @@ function workoutScreen() {
         Object.assign(view, { weight: set.weight, reps: set.reps });
         draw();
       }))) : null,
-      number('weight', exercise.bodyweight ? 'kg on the belt' : 'kg', exercise.step, 0),
+      number('weight', exercise.bodyweight ? 'kg added' : 'kg', exercise.step, 0),
       number('reps', 'reps', 1, 1),
       el('p', { id: 'live' }),
       button(view.editing === null ? 'Log set' : 'Save', 'main', logSet),

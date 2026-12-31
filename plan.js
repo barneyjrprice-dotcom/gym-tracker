@@ -66,12 +66,6 @@ export function allExercises(data) {
   return [...all.values()];
 }
 
-// Finds exercises by name or muscle.
-export function search(exercises, text) {
-  const wanted = text.trim().toLowerCase().split(/\s+/);
-  return exercises.filter(({ name, muscle }) => wanted.every((word) => `${name} ${muscle}`.toLowerCase().includes(word)));
-}
-
 // Brings the workout you're in the middle of into line with a change to its session.
 // Anything already logged stays, even if its exercise was removed.
 export function updateWorkout(data) {
