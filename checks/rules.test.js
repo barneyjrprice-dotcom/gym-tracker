@@ -67,12 +67,12 @@ test('from red, one hard set gets back to amber', () => {
   const last = readSets('80 x 8, 75 x 9, 70 x 11');
   const now = readSets('80 x 8, 75 x 8, 70 x 10');
   assert.equal(exerciseColour(last, now), 'red');
-  assert.deepEqual(rescueSet(last, now), { set: { weight: 70, reps: 10 }, colour: 'amber' });
+  assert.deepEqual(rescueSet(last, now), { set: { weight: 70, reps: 8 }, colour: 'amber' });
 });
 
 test('from amber, one hard set gets to green', () => {
   const sets = readSets('100 x 5, 100 x 5');
-  assert.deepEqual(rescueSet(sets, sets), { set: { weight: 100, reps: 4 }, colour: 'green' });
+  assert.deepEqual(rescueSet(sets, sets), { set: { weight: 85, reps: 5 }, colour: 'green' });
 });
 
 test('nothing is suggested when already green, or when one set cannot help', () => {
@@ -84,5 +84,15 @@ test('nothing is suggested when already green, or when one set cannot help', () 
 
 test('the extra set suggested is one you could really do, not a jump in reps', () => {
   const sets = [{ weight: 42.5, reps: 12 }, { weight: 42.5, reps: 10 }, { weight: 35, reps: 12 }];
-  assert.deepEqual(rescueSet(sets, sets), { set: { weight: 42.5, reps: 9 }, colour: 'green' }); // it used to say 35 x 17
+  assert.deepEqual(rescueSet(sets, sets), { set: { weight: 37.5, reps: 12 }, colour: 'green' }); // it used to say 35 x 17
+  assert.equal(rescueSet(readSets('100 x 10'), readSets('80 x 10')), null); // it would have to be 85 x 10
+});
+
+test('the extra set suggested uses weights you can load', () => {
+  const dumbbells = readSets('14 x 12');
+  assert.deepEqual(rescueSet(dumbbells, dumbbells, 2).set, { weight: 12, reps: 12 });
+  const pullUps = [{ weight: 20, reps: 8, bodyweight: 80 }];
+  assert.deepEqual(rescueSet(pullUps, pullUps).set, { weight: 5, reps: 8, bodyweight: 80 });
+  const noBelt = [{ weight: 0, reps: 8, bodyweight: 80 }];
+  assert.deepEqual(rescueSet(noBelt, noBelt).set, { weight: 0, reps: 6, bodyweight: 80 });
 });

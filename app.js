@@ -199,10 +199,11 @@ function setRow(set, before, i) {
 // The overall colour, and the one set that would lift it.
 function result(last, exercise) {
   const colour = exerciseColour(last, exercise.sets);
-  const rescue = rescueSet(last, exercise.sets);
+  const rescue = rescueSet(last, exercise.sets, exercise.step);
   return el('section', { className: `result ${colour}` },
     el('strong', {}, verdicts[colour]),
     rescue ? el('span', {}, `One more set of ${sum(rescue.set)} makes it ${rescue.colour}.`) : null,
+    !rescue && colour === 'red' ? el('span', {}, 'One more set won’t change this. Beat it next time.') : null,
     rescue ? button('Use it', 'option', () => {
       Object.assign(view, { weight: rescue.set.weight, reps: rescue.set.reps });
       draw();

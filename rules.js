@@ -8,6 +8,10 @@ const LEVEL = 0.005; // half a percent
 // An extra set only counts if it was at most this many reps short of failure.
 const MOST_REPS_LEFT = 4;
 
+// Or if it was a back-off set: at least this much of your top set's weight, for
+// the same reps. On paper that's easier, but by then you're tired.
+const BACK_OFF = 0.85;
+
 const load = (set) => set.weight + (set.bodyweight ?? 0);
 
 // Estimated one-rep max (the Epley formula). More weight or more reps both raise it.
@@ -34,12 +38,15 @@ export function exerciseColour(lastSets, nowSets) {
   const colour = matchedColour(last.slice(0, both), now.slice(0, both));
 
   // Then, whether there were more or fewer sets, ignoring any too easy to count.
-  const best = Math.max(...last.map(setScore), ...now.map(setScore));
-  const wasHard = (set) => repsLeft(set, best) <= MOST_REPS_LEFT;
+  const top = bestOf([...last, ...now]);
+  const wasHard = (set) => repsLeft(set, setScore(top)) <= MOST_REPS_LEFT
+    || (load(set) >= load(top) * BACK_OFF - 1e-9 && set.reps >= top.reps);
   if (now.slice(both).some(wasHard)) return colour === 'red' ? 'amber' : 'green';
   if (last.slice(both).some(wasHard)) return colour === 'green' ? 'amber' : 'red';
   return colour;
 }
+
+const bestOf = (sets) => sets.reduce((best, set) => (setScore(set) > setScore(best) ? set : best));
 
 // How many more reps were possible, going by the best set. Ignores tiredness
 // from earlier sets, so it is slightly strict late in a workout.
@@ -76,23 +83,19 @@ export const targets = (last, step) => [
 const better = { red: 0, amber: 1, green: 2 };
 
 // After all the sets: the one extra set that would lift the exercise a colour.
-// It asks for a rep less than your last set, or more if that's too easy to count.
-// If that's more reps than you just managed, it goes back to an earlier weight
-// from today, and suggests whichever asks least of you.
-// Gives null when no single set would help.
-export function rescueSet(lastSets, nowSets) {
+// It's a back-off set, on weights you can load: step is the smallest change.
+// Gives null when no single set would help, or it would have to be your best of the day.
+export function rescueSet(lastSets, nowSets, step = 2.5) {
   const before = exerciseColour(lastSets, nowSets);
   if (before === null || before === 'green') return null;
-  const working = nowSets.filter((set) => !set.warmup);
-  const best = Math.max(...[...lastSets, ...working].filter((set) => !set.warmup).map(setScore));
-  const latest = new Map(working.map((set) => [load(set), set])); // the last set at each weight
-  const options = [];
-  for (const done of [...latest.values()].reverse()) {
-    const set = { ...done, reps: Math.max(1, done.reps - 1) };
-    while (repsLeft(set, best) > MOST_REPS_LEFT) set.reps += 1;
-    options.push({ set, extra: set.reps - done.reps }); // extra: reps beyond what you just managed
-  }
-  const { set } = options[0].extra <= 0 ? options[0] : options.sort((a, b) => a.extra - b.extra)[0];
+  const now = nowSets.filter((set) => !set.warmup);
+  const top = bestOf([...lastSets.filter((set) => !set.warmup), ...now]);
+  const today = now.at(-1);
+  const lightest = load(top) * BACK_OFF - (today.bodyweight ?? 0);
+  const steps = Math.floor((top.weight - Math.max(0, lightest)) / step + 1e-9);
+  const set = { ...today, weight: top.weight - steps * step, reps: top.reps };
+  if (steps < 1) Object.assign(set, { weight: top.weight, reps: Math.max(1, top.reps - 2) }); // too light to go lower
+  if (setScore(set) >= setScore(bestOf(now))) return null;
   const colour = exerciseColour(lastSets, [...nowSets, set]);
   return better[colour] > better[before] ? { set, colour } : null;
 }

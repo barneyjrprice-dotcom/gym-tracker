@@ -20,8 +20,10 @@
 100 x 5, 100 x 5               | 90 x 5, 90 x 5, 60 x 5             | red    | Main sets dropped, and the extra set was too easy to count
 100 x 5, 100 x 5, 100 x 5      | 105 x 5, 105 x 5                   | amber  | Better sets, but one is missing
 
-# An extra set only counts if it was within 4 reps of failure
+# An extra set counts if it was within 4 reps of failure, or a back-off set
 100 x 5, 100 x 5               | 100 x 5, 100 x 5, 90 x 5           | green  | The extra set was hard enough to count
+100 x 5, 100 x 5               | 100 x 5, 100 x 5, 85 x 5           | green  | A back-off set: 15% lighter for the same reps, when tired
+100 x 5, 100 x 5               | 100 x 5, 100 x 5, 80 x 5           | amber  | 20% lighter for the same reps is a bit too easy to count
 100 x 5, 100 x 5               | 100 x 5, 100 x 5, 80 x 10          | green  | Lighter, but enough reps to be hard
 100 x 5, 100 x 5               | 100 x 5, 100 x 5, 80 x 9           | amber  | One rep short of counting
 100 x 5, 100 x 5               | 100 x 5, 100 x 5, 60 x 5           | amber  | Matched last time, and the extra set was too easy to count
