@@ -20,11 +20,12 @@
 100 x 5, 100 x 5               | 90 x 5, 90 x 5, 60 x 5             | red    | Main sets dropped, and the extra set was too easy to count
 100 x 5, 100 x 5, 100 x 5      | 105 x 5, 105 x 5                   | amber  | Better sets, but one is missing
 
-# An extra set only counts if it was within 5 reps of failure
+# An extra set only counts if it was within 4 reps of failure
 100 x 5, 100 x 5               | 100 x 5, 100 x 5, 90 x 5           | green  | The extra set was hard enough to count
-100 x 5, 100 x 5               | 100 x 5, 100 x 5, 80 x 9           | green  | Lighter, but enough reps to be hard
+100 x 5, 100 x 5               | 100 x 5, 100 x 5, 80 x 10          | green  | Lighter, but enough reps to be hard
+100 x 5, 100 x 5               | 100 x 5, 100 x 5, 80 x 9           | amber  | One rep short of counting
 100 x 5, 100 x 5               | 100 x 5, 100 x 5, 60 x 5           | amber  | Matched last time, and the extra set was too easy to count
 100 x 5, 100 x 5, 60 x 5       | 100 x 5, 100 x 5                   | amber  | Dropping an easy set is not a loss
 
-# Proposed, waiting for Barney to decide
+# Follows from what amber means: good, but not something to do every week
 100 x 5, 100 x 5               | 100 x 5, 100 x 4, 100 x 4          | amber  | A hard extra set, but a rep lost on the way

@@ -44,9 +44,9 @@ test('reps left in a set are worked out from the best set', () => {
   assert.equal(repsLeft({ weight: 90, reps: 5 }, best), 3.9);
   assert.equal(repsLeft({ weight: 60, reps: 5 }, best), 23.3);
   // The fewest reps that count at each weight, and one fewer that doesn't.
-  for (const [weight, reps] of [[90, 4], [80, 9], [70, 15], [60, 24]]) {
-    assert.ok(repsLeft({ weight, reps }, best) <= 5, `${weight} x ${reps} should count`);
-    assert.ok(repsLeft({ weight, reps: reps - 1 }, best) > 5, `${weight} x ${reps - 1} should not`);
+  for (const [weight, reps] of [[90, 5], [80, 10], [70, 16], [60, 25]]) {
+    assert.ok(repsLeft({ weight, reps }, best) <= 4, `${weight} x ${reps} should count`);
+    assert.ok(repsLeft({ weight, reps: reps - 1 }, best) > 4, `${weight} x ${reps - 1} should not`);
   }
 });
 

@@ -6,7 +6,7 @@
 const LEVEL = 0.005; // half a percent
 
 // An extra set only counts if it was at most this many reps short of failure.
-const MOST_REPS_LEFT = 5;
+const MOST_REPS_LEFT = 4;
 
 const load = (set) => set.weight + (set.bodyweight ?? 0);
 
