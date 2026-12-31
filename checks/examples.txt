@@ -16,7 +16,7 @@
 20 x 12, 20 x 12, 20 x 12, 20 x 12, 20 x 12 | 20 x 13, 20 x 12, 20 x 12, 20 x 12, 20 x 12 | green | One extra rep still counts in a light, high-rep, five-set exercise
 100 x 5, 100 x 5, 100 x 5      | 100 x 5, 100 x 5                   | red    | A set lost and nothing gained
 
-# Decided by Barney
+# Decided
 100 x 5, 100 x 5               | 90 x 5, 90 x 5, 60 x 5             | red    | Main sets dropped, and the extra set was too easy to count
 100 x 5, 100 x 5, 100 x 5      | 105 x 5, 105 x 5                   | amber  | Better sets, but one is missing
 

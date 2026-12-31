@@ -1,0 +1,33 @@
+// What happens to the data: starting a session, logging sets, completing it.
+// Nothing here touches the screen or the phone's storage, so it can be checked.
+
+// The session that comes up when the app opens.
+export const nextSession = (data) => data.routine[data.next % data.routine.length];
+
+// The sets from the last time this exercise was done, or [] if it never was.
+export function lastSets(data, exerciseId) {
+  for (const session of data.log.toReversed()) {
+    const done = session.exercises.find((exercise) => exercise.id === exerciseId);
+    if (done?.sets.length) return done.sets;
+  }
+  return [];
+}
+
+export function start(data, now) {
+  const { id, name, exercises } = nextSession(data);
+  const current = { id, name, started: now, exercises: exercises.map((exercise) => ({ ...exercise, sets: [] })) };
+  return { ...data, current };
+}
+
+// Saves the session with its date and times, and moves the routine on by one.
+export function complete(data, now) {
+  const { current } = data;
+  const exercises = current.exercises.filter((exercise) => exercise.sets.length);
+  if (!exercises.length) return { ...data, current: null }; // nothing logged, so the same session stays next
+  return {
+    ...data,
+    log: [...data.log, { ...current, finished: now, exercises }],
+    next: (data.next + 1) % data.routine.length,
+    current: null,
+  };
+}

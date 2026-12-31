@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { exerciseColour, repsLeft, setColour, setScore, targets } from '../rules.js';
+import { exerciseColour, repsLeft, rescueSet, setColour, setScore, targets } from '../rules.js';
 
 // "100 x 5, 90 x 7" -> [{ weight: 100, reps: 5 }, { weight: 90, reps: 7 }]
 function readSets(text) {
@@ -61,4 +61,23 @@ test('targets are one more rep, or the next weight up, and both are green', () =
   const options = targets(last, 2.5);
   assert.deepEqual(options, [{ weight: 100, reps: 6 }, { weight: 102.5, reps: 5 }]);
   for (const option of options) assert.equal(setColour(last, option), 'green');
+});
+
+test('from red, one hard set gets back to amber', () => {
+  const last = readSets('80 x 8, 75 x 9, 70 x 11');
+  const now = readSets('80 x 8, 75 x 8, 70 x 10');
+  assert.equal(exerciseColour(last, now), 'red');
+  assert.deepEqual(rescueSet(last, now), { set: { weight: 70, reps: 10 }, colour: 'amber' });
+});
+
+test('from amber, one hard set gets to green', () => {
+  const sets = readSets('100 x 5, 100 x 5');
+  assert.deepEqual(rescueSet(sets, sets), { set: { weight: 100, reps: 4 }, colour: 'green' });
+});
+
+test('nothing is suggested when already green, or when one set cannot help', () => {
+  const last = readSets('100 x 5, 100 x 5');
+  assert.equal(rescueSet(last, readSets('100 x 6, 100 x 5')), null);
+  assert.equal(rescueSet(last, readSets('100 x 5, 100 x 4, 100 x 4')), null);
+  assert.equal(rescueSet([], readSets('100 x 5')), null);
 });
