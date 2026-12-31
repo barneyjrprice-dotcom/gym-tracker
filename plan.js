@@ -1,0 +1,51 @@
+// Changing the plan: adding, renaming, reordering and removing sessions and exercises.
+// None of it touches the log, so past workouts are always kept.
+// Nothing here touches the screen or the phone's storage, so it can be checked.
+import { exercises as library } from './exercises.js';
+
+const changeSession = (data, id, change) =>
+  ({ ...data, routine: data.routine.map((session) => (session.id === id ? { ...session, ...change(session) } : session)) });
+
+const without = (list, id) => list.filter((item) => item.id !== id);
+
+function moveUp(list, id) {
+  const at = list.findIndex((item) => item.id === id);
+  return at < 1 ? list : [...list.slice(0, at - 1), list[at], list[at - 1], ...list.slice(at + 1)];
+}
+
+// Swaps in a changed list of sessions, keeping the same session next.
+function withRoutine(data, routine) {
+  const at = routine.findIndex((session) => session.id === data.routine[data.next].id);
+  return { ...data, routine, next: at >= 0 ? at : data.next % routine.length };
+}
+
+// ---- Sessions
+export const addSession = (data, id) => ({ ...data, routine: [...data.routine, { id, name: 'New session', exercises: [] }] });
+export const renameSession = (data, id, name) => changeSession(data, id, () => ({ name }));
+export const moveSessionUp = (data, id) => withRoutine(data, moveUp(data.routine, id));
+export const removeSession = (data, id) => (data.routine.length > 1 ? withRoutine(data, without(data.routine, id)) : data);
+export const makeNext = (data, id) => ({ ...data, next: data.routine.findIndex((session) => session.id === id) });
+
+// ---- Exercises
+export const addExercise = (data, sessionId, exercise) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: [...without(exercises, exercise.id), exercise] }));
+export const moveExerciseUp = (data, sessionId, id) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: moveUp(exercises, id) }));
+export const removeExercise = (data, sessionId, id) => changeSession(data, sessionId, ({ exercises }) => ({ exercises: without(exercises, id) }));
+
+// An exercise keeps its id, and so its history. It changes in every session that uses it.
+export const changeExercise = (data, id, change) => ({
+  ...data,
+  routine: data.routine.map((session) => ({
+    ...session,
+    exercises: session.exercises.map((exercise) => (exercise.id === id ? { ...exercise, ...change } : exercise)),
+  })),
+});
+
+// What can be added to a session: the list, plus your own, less what's already in it.
+export function choices(data, sessionId, search) {
+  const all = new Map();
+  const mine = [...data.log, ...data.routine].flatMap((session) => session.exercises);
+  for (const { sets, ...exercise } of [...library, ...mine]) all.set(exercise.id, exercise);
+  for (const { id } of data.routine.find((session) => session.id === sessionId).exercises) all.delete(id);
+  const wanted = search.trim().toLowerCase().split(/\s+/);
+  return [...all.values()].filter(({ name, muscle }) => wanted.every((word) => `${name} ${muscle}`.toLowerCase().includes(word)));
+}

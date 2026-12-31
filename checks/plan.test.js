@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { addExercise, addSession, changeExercise, choices, makeNext, moveExerciseUp, moveSessionUp, removeExercise, removeSession, renameSession } from '../plan.js';
+import { complete, lastSets, nextSession, start } from '../workout.js';
+import { exercises } from '../exercises.js';
+
+const row = { id: 'row', name: 'Row', muscle: 'Back', step: 2.5 };
+const curl = { id: 'curl', name: 'Curl', muscle: 'Biceps', step: 2.5 };
+const fresh = () => ({
+  routine: [
+    { id: 'pull', name: 'Pull day', exercises: [row, curl] },
+    { id: 'push', name: 'Push day', exercises: [] },
+    { id: 'legs', name: 'Leg day', exercises: [row] },
+  ],
+  next: 1, log: [], current: null,
+});
+const names = (list) => list.map((item) => item.name).join(', ');
+const trained = () => {
+  const going = start(makeNext(fresh(), 'pull'), '2027-01-01T10:00:00Z');
+  going.current.exercises[0].sets = [{ weight: 80, reps: 8 }];
+  return complete(going, '2027-01-01T11:00:00Z');
+};
+
+test('a new session goes on the end and can be named', () => {
+  const data = renameSession(addSession(fresh(), 'new'), 'new', 'Arms');
+  assert.equal(names(data.routine), 'Pull day, Push day, Leg day, Arms');
+  assert.equal(nextSession(data).name, 'Push day');
+});
+
+test('changing the order keeps the same session next', () => {
+  const data = moveSessionUp(fresh(), 'push');
+  assert.equal(names(data.routine), 'Push day, Pull day, Leg day');
+  assert.equal(nextSession(data).name, 'Push day');
+  assert.equal(names(moveSessionUp(data, 'push').routine), 'Push day, Pull day, Leg day'); // already first
+});
+
+test('removing a session keeps the same one next, or brings up the one after', () => {
+  assert.equal(nextSession(removeSession(fresh(), 'pull')).name, 'Push day');
+  assert.equal(nextSession(removeSession(fresh(), 'push')).name, 'Leg day');
+  assert.equal(nextSession(removeSession(makeNext(fresh(), 'legs'), 'legs')).name, 'Pull day');
+});
+
+test('the only session left cannot be removed', () => {
+  const one = removeSession(removeSession(fresh(), 'pull'), 'push');
+  assert.equal(names(removeSession(one, 'legs').routine), 'Leg day');
+});
+
+test('exercises can be added, reordered and removed', () => {
+  let data = addExercise(fresh(), 'pull', { id: 'shrug', name: 'Shrugs' });
+  data = moveExerciseUp(data, 'pull', 'shrug');
+  assert.equal(names(data.routine[0].exercises), 'Row, Shrugs, Curl');
+  assert.equal(names(removeExercise(data, 'pull', 'row').routine[0].exercises), 'Shrugs, Curl');
+});
+
+test('renaming an exercise keeps its history and changes it in every session', () => {
+  const data = changeExercise(trained(), 'row', { name: 'Row, raised' });
+  assert.equal(data.routine[0].exercises[0].name, 'Row, raised');
+  assert.equal(data.routine[2].exercises[0].name, 'Row, raised');
+  assert.deepEqual(lastSets(data, 'row'), [{ weight: 80, reps: 8 }]);
+});
+
+test('removing an exercise keeps its history, and it can be put back', () => {
+  let data = trained();
+  for (const { id } of data.routine) data = removeExercise(data, id, 'row');
+  const [found] = choices(data, 'pull', 'row').filter((exercise) => exercise.id === 'row');
+  assert.deepEqual(found, row); // the exercise, without old sets attached
+  assert.deepEqual(lastSets(addExercise(data, 'pull', found), 'row'), [{ weight: 80, reps: 8 }]);
+});
+
+test('search finds exercises by name or muscle, and hides what is already in the session', () => {
+  assert.equal(names(choices(fresh(), 'push', 'incline  PRESS')), 'Incline bench press, Incline dumbbell press');
+  assert.ok(choices(fresh(), 'push', 'calves').length > 0);
+  assert.ok(!choices(fresh(), 'pull', '').some((exercise) => exercise.id === 'row'));
+});
+
+test('no two exercises in the list share an id or a name', () => {
+  assert.equal(new Set(exercises.map((exercise) => exercise.id)).size, exercises.length);
+  assert.equal(new Set(exercises.map((exercise) => exercise.name.toLowerCase())).size, exercises.length);
+});

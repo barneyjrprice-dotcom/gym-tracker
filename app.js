@@ -2,6 +2,8 @@
 import { exerciseColour, rescueSet, setColour, targets } from './rules.js';
 import { complete, lastSets, nextSession, start } from './workout.js';
 import { routine } from './routine.js';
+import { planScreen } from './sessions.js';
+import { button, el, typed } from './ui.js';
 
 // ---- The data, kept on this phone only
 const KEY = 'gym-tracker';
@@ -14,20 +16,29 @@ function save(changed) {
 // ---- What is on screen. `editing` is the logged set being corrected, if any.
 let view = { at: 0, editing: null, weight: null, reps: null };
 
-// Builds one element. Text always goes in as text, never as HTML.
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  if (props.label) node.setAttribute('aria-label', props.label);
-  node.append(...children.flat().filter((child) => child !== null && child !== undefined));
-  return node;
-}
-const button = (text, className, onclick, label, disabled = false) => el('button', { type: 'button', className, onclick, label, disabled }, text);
+// Which plan screen is open, or null for Home.
+let page = null;
+const plan = {
+  data: () => data,
+  save,
+  change: (how, ...args) => {
+    save(how(data, ...args));
+    draw();
+  },
+  go: (to) => {
+    page = to;
+    draw();
+    scrollTo(0, 0);
+  },
+};
+
+
 const show = ({ weight, reps }) => `${weight} × ${reps}`;
 const words = { green: 'Beats last time', amber: 'Level with last time', red: 'Below last time' };
 const verdicts = { green: 'Progress', amber: 'Level', red: 'Down' };
 
 function draw() {
-  document.getElementById('screen').replaceChildren(...(data.current ? workoutScreen() : homeScreen()));
+  document.getElementById('screen').replaceChildren(...(data.current ? workoutScreen() : page ? planScreen(plan, page) : homeScreen()));
   live();
 }
 
@@ -36,15 +47,18 @@ function homeScreen() {
   const now = new Date();
   const session = nextSession(data);
   const last = data.log.at(-1);
+  const empty = session.exercises.length === 0;
   return [
     el('header', {},
+      button('Sessions', 'menu', () => plan.go({ name: 'sessions' })),
       el('h1', {}, now.toLocaleDateString('en-GB', { weekday: 'long' })),
       el('p', { className: 'quiet' }, `${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${time(now)}`)),
     button([
       el('span', { className: 'big' }, session.name),
-      el('span', {}, `${session.exercises.length} exercises`),
-      el('span', { className: 'go' }, 'Start'),
+      el('span', {}, session.exercises.map((exercise) => exercise.name).join(', ')),
+      el('span', { className: 'go' }, empty ? 'Add exercises' : 'Start'),
     ], 'session', () => {
+      if (empty) return plan.go({ name: 'session', session: session.id });
       save(start(data, new Date().toISOString()));
       open(0);
     }),
@@ -145,10 +159,7 @@ function number(key, unit, step, least) {
     set(Math.max(least, (view[key] ?? 0) + by));
     input.value = view[key];
   };
-  input.oninput = () => {
-    const value = Number(input.value.replace(',', '.'));
-    set(input.value.trim() === '' || Number.isNaN(value) ? null : value);
-  };
+  input.oninput = () => set(typed(input));
   input.onfocus = () => input.select();
   return el('div', { className: 'number' },
     button('−', 'step', () => nudge(-step), `Less ${unit}`),
@@ -187,8 +198,7 @@ const deleteSet = () => changeSets((sets) => sets.filter((_, i) => i !== view.ed
 function bodyweightRow() {
   const input = el('input', { id: 'bodyweight', type: 'text', inputMode: 'decimal', value: data.bodyweight ?? '', autocomplete: 'off' });
   input.oninput = () => {
-    const value = Number(input.value.replace(',', '.'));
-    save({ ...data, bodyweight: value > 0 ? value : null });
+    save({ ...data, bodyweight: typed(input) > 0 ? typed(input) : null });
     live();
   };
   return el('label', { className: 'bodyweight' }, 'Your bodyweight', input, 'kg');
@@ -200,5 +210,5 @@ if (data.current) { // the app was closed mid-workout: carry on where the last s
 }
 draw();
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !data.current) draw(); // keeps the day and time right
+  if (!document.hidden && !data.current && !page) draw(); // keeps the day and time right
 });
