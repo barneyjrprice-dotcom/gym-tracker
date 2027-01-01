@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { complete, lastSets, nextSession, start } from '../workout.js';
+import { complete, deleteWorkout, lastSets, nextSession, start } from '../workout.js';
 
 const fresh = () => ({
   routine: [
@@ -47,4 +47,37 @@ test('warm-ups are remembered, but kept apart from the sets to beat', () => {
   const data = does(fresh(), [{ weight: 40, reps: 10, warmup: true }, { weight: 80, reps: 8 }]);
   assert.deepEqual(lastSets(data, 'row'), [{ weight: 80, reps: 8 }]);
   assert.deepEqual(lastSets(data, 'row', true), [{ weight: 40, reps: 10, warmup: true }]);
+});
+
+// Three workouts on different days: Pull, Push, Pull. Push is next.
+const three = () => ['01', '02', '03'].reduce((data, day, i) => {
+  const going = start(data, `2027-01-${day}T10:00:00Z`);
+  going.current.exercises[0].sets = [{ weight: 80 + i, reps: 8 }];
+  return complete(going, `2027-01-${day}T11:00:00Z`);
+}, fresh());
+
+test('deleting the latest workout goes back to the one before, and its session comes up again', () => {
+  const data = deleteWorkout(three(), '2027-01-03T11:00:00Z');
+  assert.equal(data.log.length, 2);
+  assert.deepEqual(lastSets(data, 'row'), [{ weight: 80, reps: 8 }]); // day one is what to beat now
+  assert.equal(nextSession(data).name, 'Pull day');
+});
+
+test('deleting an older workout leaves the rest, and what is next, alone', () => {
+  const data = deleteWorkout(three(), '2027-01-01T11:00:00Z');
+  assert.deepEqual(data.log.map(({ name }) => name), ['Push day', 'Pull day']);
+  assert.deepEqual(lastSets(data, 'row'), [{ weight: 82, reps: 8 }]);
+  assert.equal(nextSession(data).name, 'Push day');
+});
+
+test('deleting a workout never touches the one you are in the middle of', () => {
+  const going = start(three(), '2027-01-04T10:00:00Z');
+  const data = deleteWorkout(going, '2027-01-03T11:00:00Z');
+  assert.deepEqual(data.current, going.current);
+  assert.equal(nextSession(data).name, 'Push day');
+});
+
+test('deleting the only workout is like starting fresh', () => {
+  const one = does(fresh(), [{ weight: 80, reps: 8 }]);
+  assert.deepEqual(deleteWorkout(one, one.log[0].finished), fresh());
 });

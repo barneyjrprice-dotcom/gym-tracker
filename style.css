@@ -98,6 +98,9 @@ svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .past { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .past > :first-child { display: grid; white-space: nowrap; }
 .past > :last-child { text-align: right; }
+.past > .what { white-space: normal; }
+.set { display: block; white-space: nowrap; }
+#screen > .open { flex: none; border: solid var(--line); border-width: 1px 0; }
 
 /* The same tabs on every screen: at the bottom on a phone, at the top on a computer. */
 #tabs { position: fixed; inset: auto 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--line); }

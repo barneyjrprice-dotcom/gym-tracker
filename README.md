@@ -8,6 +8,7 @@ Logs every set and shows green, amber or red against last time.
 - `exercises.js`, `library.js`: the 800 or so exercises you can pick from, mostly adapted from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is public domain
 - `search.js`: finds them by name, meaning and through typing mistakes
 - `exercise.js`: the Exercises screen, and the page for one exercise
+- `past.js`: the list of past workouts, the page for one, and deleting
 - `stats.js`, `progress.js`, `charts.js`: what past workouts add up to, the Progress screen, and its drawings
 - `demo.js`: made-up workouts, to see Progress when it's full
 - `ui.js`: small pieces every screen uses

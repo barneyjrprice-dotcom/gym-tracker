@@ -35,3 +35,14 @@ export function complete(data, now) {
     current: null,
   };
 }
+
+// Deletes a past workout, found by when it finished. Targets and colours follow by
+// themselves, as they're always worked out from the workouts that are left.
+// If it was the latest one, its session comes up again, as if it was never done.
+export function deleteWorkout(data, finished) {
+  const log = data.log.filter((workout) => workout.finished !== finished);
+  const latest = data.log.at(-1);
+  const before = (data.next - 1 + data.routine.length) % data.routine.length;
+  const stepBack = latest?.finished === finished && !data.current && data.routine[before].id === latest.id;
+  return { ...data, log, next: stepBack ? before : data.next };
+}

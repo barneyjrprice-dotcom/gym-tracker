@@ -6,6 +6,7 @@ import { allExercises, updateWorkout } from './plan.js';
 import { sessionScreen, sessionsScreen } from './sessions.js';
 import { addScreen, exerciseScreen, exercisesScreen } from './exercise.js';
 import { glance, progressScreen } from './progress.js';
+import { doneScreen, pastButton, pastScreen } from './past.js';
 import { button, el, tapTwice, typed } from './ui.js';
 import { keepUpdated, updateWaiting } from './updates.js';
 
@@ -58,6 +59,7 @@ function draw() {
   if (screen.name === 'workout' && !data.current) screen = { name: 'home' }; // finished or cancelled
   const session = data.routine.find(({ id }) => id === screen.session);
   const exercise = screen.exercise && allExercises(data).find(({ id }) => id === screen.exercise);
+  const workout = data.log.find(({ finished }) => finished === screen.workout);
   const from = screen.from ?? { name: 'home' };
   const screens = {
     home: homeScreen,
@@ -68,6 +70,8 @@ function draw() {
     exercises: () => exercisesScreen(app, screen),
     exercise: () => (exercise ? exerciseScreen(app, exercise, from) : exercisesScreen(app)),
     progress: () => progressScreen(app, screen),
+    past: () => pastScreen(app, from),
+    done: () => (workout ? doneScreen(app, workout, from) : pastScreen(app, { name: 'home' })), // it may have been deleted since
   };
   document.body.dataset.screen = screen.name;
   document.getElementById('screen').replaceChildren(...[isDemo ? demoNote() : null, ...screens[screen.name]()].filter(Boolean));
@@ -92,7 +96,6 @@ function homeScreen() {
   const now = new Date();
   const { current } = data;
   const session = current ?? nextSession(data);
-  const last = data.log.at(-1);
   const empty = session.exercises.length === 0;
   return [
     el('header', {},
@@ -112,7 +115,7 @@ function homeScreen() {
       draw();
     }) : null,
     glance(app),
-    last ? el('p', { className: 'quiet' }, `Last done: ${last.name}, ${new Date(last.finished).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`) : null,
+    pastButton(app, { name: 'home' }),
   ].filter(Boolean);
 }
 const time = (date) => date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
