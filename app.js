@@ -14,7 +14,9 @@ import { keepUpdated, updateWaiting } from './updates.js';
 // ---- The data, kept on this phone only
 const KEY = 'gym-tracker';
 const isDemo = new URLSearchParams(location.search).has('demo'); // made-up workouts, never saved
-let data = isDemo ? (await import('./demo.js')).demo(new Date()) : JSON.parse(localStorage.getItem(KEY)) ?? { routine, next: 0, log: [], current: null, bodyweight: null };
+const demo = isDemo ? await import('./demo.js') : null;
+const steel = document.documentElement.dataset.look === 'steel' ? await import('./steel.js') : null; // the look, if it's on
+let data = isDemo ? demo.demoWorkout(new Date()) : JSON.parse(localStorage.getItem(KEY)) ?? { routine, next: 0, log: [], current: null, bodyweight: null };
 function save(changed) {
   data = changed;
   if (!isDemo) localStorage.setItem(KEY, JSON.stringify(data));
@@ -25,7 +27,7 @@ let view = { at: 0, editing: null, weight: null, reps: null };
 
 // Which screen is open. It's kept in the browser's history, so the back button,
 // a swipe back and a refresh all do what you'd expect.
-let screen = history.state ?? { name: data.current ? 'workout' : 'home' };
+let screen = history.state ?? { name: data.current ? 'workout' : 'home', ...(isDemo && { exercise: data.current.exercises[0].id }) };
 
 function go(to) {
   if (to.name !== screen.name) history.pushState(to, '');
@@ -79,13 +81,14 @@ function draw() {
   document.getElementById('screen').replaceChildren(...[isDemo ? demoNote() : null, ...screens[screen.name]()].filter(Boolean));
   const open = tabOf(screen);
   document.getElementById('tabs').replaceChildren(...['Home', 'Sessions', 'Exercises', 'Progress'].map((text) => tab(text, text.toLowerCase(), text.toLowerCase() === open)));
+  steel?.show(screen.name);
   live();
 }
 
 // The tab a screen belongs to is the one you came from.
 const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', backup: 'home', session: 'sessions' }[name] ?? name);
 
-const demoNote = () => el('p', { className: 'demo' }, 'Made-up workouts', button('Leave', 'plain', () => location.assign('./')));
+const demoNote = () => el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')));
 
 function tab(text, name, isOpen) {
   const node = button(text, 'tab', () => go({ name }));
@@ -171,8 +174,9 @@ function workoutScreen() {
       button('›', 'step', () => open(view.at + 1), 'Next exercise', isLast)),
     el('div', { className: 'done' },
       el('h1', {}, exercise.name),
+      demo && why(exercise),
       exercise.bodyweight ? bodyweightRow() : null,
-      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i))) : null,
+      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, steel?.beam(last, sets, i)))) : null,
       finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
       el('div', { className: 'heading' }, el('h2', {}, view.editing === null ? title : `Correct ${title.toLowerCase()}`), warmupTick()),
@@ -190,13 +194,19 @@ function workoutScreen() {
     button(isLast ? 'Complete session' : 'Next exercise', isLast ? 'main finish' : 'plain', () => {
       if (!isLast) return open(view.at + 1);
       save(complete(data, new Date().toISOString()));
-      history.replaceState({ name: 'home' }, '');
-      show({ name: 'home' });
+      const to = { name: isDemo ? 'progress' : 'home' };
+      history.replaceState(to, '');
+      show(to);
     }),
     data.routine.some(({ id }) => id === data.current.id) ? button('Add an exercise', 'plain', () =>
       go({ name: 'add', session: data.current.id, from: { name: 'workout', exercise: exercise.id } })) : null,
   ].filter(Boolean);
 }
+
+const why = (exercise) => {
+  const line = demo.why(data, exercise);
+  return line ? el('p', { className: 'why' }, line) : null;
+};
 
 // Warm-ups are saved but never scored. It stays ticked until you untick it.
 function warmupTick() {
@@ -209,11 +219,11 @@ function warmupTick() {
   return el('label', {}, 'Warm-up', tick);
 }
 
-function setRow(set, before, i) {
+function setRow(set, before, i, beam) {
   const colour = before && !set.warmup ? setColour(before, set) : null;
   return el('li', {}, button([
     el('span', { className: 'numbers' }, sum(set)),
-    el('span', { className: colour ?? 'quiet' }, colour ? words[colour] : set.warmup ? 'Warm-up' : 'New set'),
+    beam ?? el('span', { className: colour ?? 'quiet' }, colour ? words[colour] : set.warmup ? 'Warm-up' : 'New set'),
   ], 'logged', () => {
     Object.assign(view, { editing: i, weight: set.weight, reps: set.reps, warmup: set.warmup });
     draw();
@@ -237,8 +247,14 @@ function result(last, exercise) {
 // A number you can type, or nudge with the buttons.
 function number(key, unit, step, least) {
   const input = el('input', { id: key, type: 'text', inputMode: key === 'weight' ? 'decimal' : 'numeric', value: view[key] ?? '', label: unit, autocomplete: 'off' });
+  const { before } = place();
+  const ruler = steel?.ruler({ key, step, last: before?.[key], read: () => view[key] ?? 0, write: (value) => {
+    input.value = Math.max(least, value);
+    set(Math.max(least, value));
+  } });
   const set = (value) => {
     view[key] = value;
+    ruler?.update();
     live();
   };
   const nudge = (by) => {
@@ -250,7 +266,7 @@ function number(key, unit, step, least) {
   return el('div', { className: 'number' },
     button('−', 'step', () => nudge(-step), `Less ${unit}`),
     el('label', {}, input, el('span', { className: 'quiet' }, unit)),
-    button('+', 'step', () => nudge(step), `More ${unit}`));
+    button('+', 'step', () => nudge(step), `More ${unit}`), ruler?.node);
 }
 
 const isReady = () => view.weight !== null && view.weight >= 0 && Number.isInteger(view.reps) && view.reps > 0;
@@ -263,6 +279,9 @@ function live() {
   const colour = before && !warmup && isReady() ? setColour(before, thisSet(exercise)) : null;
   line.className = colour ?? 'quiet';
   line.textContent = colour ? words[colour] : '';
+  const last = lastSets(data, exercise.id);
+  const finished = view.editing === null && last.length > 0 && working(exercise.sets).length >= last.length;
+  steel?.light(finished ? exerciseColour(last, exercise.sets) : colour);
   document.querySelector('.entry .main').disabled = !isReady() || (exercise.bodyweight && !data.bodyweight);
 }
 

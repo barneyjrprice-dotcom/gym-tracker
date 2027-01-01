@@ -11,7 +11,8 @@ Logs every set and shows green, amber or red against last time.
 - `past.js`: the list of past workouts, the page for one, and deleting
 - `keep.js`, `backup.js`: the Backup screen, and what a backup file holds
 - `stats.js`, `progress.js`, `charts.js`: what past workouts add up to, the Progress screen, and its drawings
-- `demo.js`: made-up workouts, to see Progress when it's full
+- `demo.js`: the demo at `?demo`, with made-up workouts and one half done to tap through
+- `steel.js`, `steel.css`, `steel/`: the Steel look, which only the demo wears for now
 - `ui.js`: small pieces every screen uses
 - `updates.js`, `sw.js`, `stamp.js`: keeping a copy on the phone, so it works with no signal and updates itself
 - `workout.js`: logging sets, completing a session, moving to the next one

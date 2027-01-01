@@ -1,11 +1,11 @@
-// Twelve weeks of made-up workouts, to see what Progress looks like when it's full.
+// The demo: twelve weeks of made-up workouts, and one half done to tap through.
 // Nothing here is ever saved, and it can't touch real workouts.
 import { exercises } from './exercises.js';
-import { complete, start } from './workout.js';
+import { complete, lastSets, start } from './workout.js';
 
 // [exercise, starting weight, reps, how fast it improves]. 0 has stalled, below 0 is slipping.
 const plan = {
-  'Pull day': [['pull-up', 10, 7, 1], ['barbell-row', 70, 9, 1.2], ['lat-pulldown', 60, 11, 0.7], ['barbell-curl', 30, 10, 0], ['hammer-curl', 14, 11, 0.8]],
+  'Pull day': [['barbell-row', 70, 9, 1.2], ['lat-pulldown', 60, 11, 0.7], ['pull-up', 10, 7, 1.1], ['barbell-curl', 30, 10, 0], ['hammer-curl', 14, 11, 0.8], ['face-pull', 20, 12, 0.9]],
   'Push day': [['bench-press', 80, 6, 0.6], ['incline-dumbbell-press', 28, 9, 1], ['shoulder-press', 45, 8, -0.4], ['lateral-raise', 10, 14, 0.9], ['triceps-pushdown', 30, 12, 1.1]],
   'Leg day': [['squat', 100, 7, 1.1], ['romanian-deadlift', 90, 9, 1.3], ['leg-extension', 50, 12, 0.6], ['standing-calf-raise', 60, 12, 0.5]],
 };
@@ -31,4 +31,26 @@ export function demo(now) {
     data = complete(data, new Date(began + (48 + Math.floor(random() * 20)) * 60 * 1000).toISOString());
   }
   return data;
+}
+
+// Today's workout, one exercise for each way it can go: what's done to last time's sets, and why it counts.
+const today = {
+  'barbell-row': { why: 'One more rep on the first set. Tap › to see the next.', sets: ([first, ...rest]) => [{ ...first, reps: first.reps + 1 }, ...rest] },
+  'lat-pulldown': { why: 'Heavier, for the same reps.', sets: (last, step) => last.map((set) => ({ ...set, weight: set.weight + step })) },
+  'pull-up': { why: 'Same as last time, plus an extra hard set.', sets: (last) => [...last, last.at(-1)] },
+  'barbell-curl': { why: 'Exactly the same as last time.', sets: (last) => last },
+  'hammer-curl': { why: 'Fewer reps than last time.', sets: ([first, ...rest]) => [first, ...rest.map((set) => ({ ...set, reps: set.reps - 1 }))] },
+  'face-pull': { why: 'Your turn. Pick a way to beat last time, or slide to your own.', sets: () => [] },
+};
+
+export function demoWorkout(now) {
+  const data = start(demo(now), new Date(now - 40 * 60 * 1000).toISOString());
+  const exercises = data.current.exercises.map((exercise) => ({ ...exercise, sets: today[exercise.id].sets(lastSets(data, exercise.id), exercise.step) }));
+  return { ...data, current: { ...data.current, exercises } };
+}
+
+// The line that says why. It goes once you change the sets, as it may no longer be true.
+export function why(data, exercise) {
+  const { why: line, sets } = today[exercise.id] ?? {};
+  return line && JSON.stringify(sets(lastSets(data, exercise.id), exercise.step)) === JSON.stringify(exercise.sets) ? line : null;
 }

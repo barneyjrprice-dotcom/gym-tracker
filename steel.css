@@ -1,0 +1,76 @@
+/* The Steel look. Only on when the page asks for it, which for now is the demo. */
+[data-look=steel] { color-scheme: dark; --paper: #000; --ink: #f5f5f7; --quiet: #98989f; --line: rgba(255,255,255,.14); --fill: rgba(255,255,255,.1);
+  --green: #5fd896; --amber: #f0ad55; --red: #ff7566; --up: #5fd896; --same: #f0ad55; --worse: #ff7566; --none: #6e6e75;
+  --glass: linear-gradient(rgba(255,255,255,.17), rgba(255,255,255,.08)); --edge: inset 0 .5px 0 rgba(255,255,255,.38), inset 0 0 0 .5px rgba(255,255,255,.14), 0 10px 30px rgba(0,0,0,.45); }
+[data-look=steel] body { position: relative; -webkit-font-smoothing: antialiased; }
+[data-look=steel] main { position: relative; z-index: 1; }
+[data-look=steel] h1, [data-look=steel] .title { font-weight: 500; letter-spacing: -.03em; }
+[data-look=steel] h2, [data-look=steel] .name, [data-look=steel] .numbers, [data-look=steel] .plain, [data-look=steel] .tab, [data-look=steel] .switch button, [data-look=steel] .readout { font-weight: 500; letter-spacing: -.01em; }
+[data-look=steel] .title { border-bottom-width: 1px; }
+
+/* Glass */
+[data-look=steel] :is(.main, .step, .option, .outline, .go) { border: 0; background: var(--glass); box-shadow: var(--edge); color: var(--ink); font-weight: 500; }
+[data-look=steel] :is(.main, .step, .go) { -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+[data-look=steel] .step { width: 44px; height: 44px; font-size: 24px; }
+[data-look=steel] .switch [aria-pressed=true] { background: rgba(255,255,255,.18); color: var(--ink); }
+[data-look=steel] .demo { min-height: 32px; margin: -8px 0 0; padding: 0; border-radius: 0; background: none; color: var(--quiet); font-size: 15px; }
+[data-look=steel] .demo .plain { color: var(--ink); }
+[data-look=steel] #tabs { z-index: 2; background: rgba(0,0,0,.72); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); border-color: transparent; }
+[data-look=steel] .tab[aria-current] { box-shadow: none; }
+
+/* The bar */
+#steel { position: absolute; z-index: 0; top: 12px; left: 0; right: 0; height: 290px; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; }
+#steel[hidden] { display: none; }
+#steel i { position: absolute; inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat; opacity: 0; transition: opacity .45s; }
+.lit-home { background-image: url(steel/home.jpg); } .lit-green { background-image: url(steel/green.jpg); }
+.lit-amber { background-image: url(steel/amber.jpg); } .lit-red { background-image: url(steel/red.jpg); }
+[data-screen=home] #steel { top: 96px; height: 400px; }
+[data-screen=home] #steel .lit-home, [data-screen=workout] #steel[data-colour=none] .lit-home,
+[data-screen=workout] #steel[data-colour=green] .lit-green, [data-screen=workout] #steel[data-colour=amber] .lit-amber, [data-screen=workout] #steel[data-colour=red] .lit-red { opacity: 1; }
+
+/* Home */
+[data-look=steel] .session { min-height: 0; margin: 0; padding: 300px 0 0; background: none; color: var(--ink); }
+[data-look=steel] .session .big { font-size: 64px; font-weight: 500; letter-spacing: -.045em; }
+[data-look=steel] .session > span:nth-child(2) { color: var(--quiet); }
+[data-look=steel] .go { display: grid; place-items: center; width: 100%; height: 60px; margin-top: 24px; border-radius: 30px; font-size: 19px; }
+
+/* During a workout */
+[data-look=steel][data-look=steel] [data-screen=workout] .done { margin-top: 110px; gap: 14px; }
+[data-look=steel] #screen nav .quiet { padding: 3px 14px; border-radius: 16px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--ink); font-size: 15px; } /* readable over the bar */
+[data-look=steel] .why { margin-top: -8px; color: var(--quiet); }
+[data-look=steel] .done .bodyweight { font-size: 15px; }
+[data-look=steel] .result { order: 1; gap: 2px 16px; grid-template-columns: 1fr auto; align-items: center; padding: 0; border: 0; }
+[data-look=steel] .result strong { grid-column: 1 / -1; font-size: 46px; font-weight: 500; letter-spacing: -.04em; }
+[data-look=steel] .result .option { padding: 0 24px; background: var(--ink); color: #000; box-shadow: none; font-size: 17px; }
+[data-look=steel] .done .sets { position: relative; padding-top: 30px; border: 0; }
+[data-look=steel] .logged { border: 0; }
+[data-look=steel] .done .logged { min-height: 54px; gap: 12px; }
+[data-look=steel] .done .logged .numbers { flex: none; width: 128px; font-size: 27px; font-weight: 400; letter-spacing: -.025em; text-align: left; }
+.beam { position: relative; flex: 1; height: 54px; }
+.beam::before { content: ''; position: absolute; left: 64%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.4); } /* last time's line */
+li:first-child .beam::after { content: 'Last time'; position: absolute; left: 64%; top: -28px; transform: translateX(-50%); color: var(--quiet); font-size: 15px; white-space: nowrap; }
+.beam i { position: absolute; left: 0; top: 26px; width: var(--reach); height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--beam)); }
+.beam i::after { content: ''; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--beam); box-shadow: 0 0 16px 3px var(--beam); }
+.beam-green { --beam: var(--green); } .beam-amber { --beam: var(--amber); } .beam-red { --beam: var(--red); } .beam-none { --beam: var(--none); }
+
+/* The rulers */
+[data-look=steel] .number { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: center; }
+[data-look=steel] .number .step { display: none; }
+[data-look=steel] .number label { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+[data-look=steel] .number input { min-width: 1ch; font-size: 72px; line-height: 76px; font-weight: 300; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+[data-look=steel] .number label span { white-space: nowrap; }
+[data-look=steel] .entry { gap: 10px; }
+.ruler { position: relative; justify-self: stretch; height: 50px; margin: 0 -24px; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent); }
+.marks { --gap: 22px; --major: 88px; position: absolute; top: 12px; left: 50%; width: 9000px; height: 34px; transform: translateX(var(--x));
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.62) 0 2px, transparent 2px var(--major)) -1px 0 / 100% 24px no-repeat, repeating-linear-gradient(90deg, rgba(255,255,255,.36) 0 2px, transparent 2px var(--gap)) -1px 0 / 100% 13px no-repeat; }
+.reps .marks { --gap: 36px; --major: 180px; }
+.was { position: absolute; left: var(--was); top: 31px; width: 5px; height: 5px; margin-left: -2px; border-radius: 3px; background: var(--ink); } /* where last time's was */
+.needle { position: absolute; left: calc(50% - 1px); top: 2px; width: 2px; height: 42px; border-radius: 1px; background: var(--lit); box-shadow: 0 0 14px 2px var(--lit); transition: background .3s, box-shadow .3s; }
+.entry { --lit: var(--ink); } .entry:has(#live.green) { --lit: var(--green); } .entry:has(#live.amber) { --lit: var(--amber); } .entry:has(#live.red) { --lit: var(--red); }
+
+@media (min-width: 760px) {
+  [data-look=steel][data-look=steel] main { display: flex; max-width: 480px; }
+  #steel { top: 84px; } [data-screen=home] #steel { top: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-look=steel] * { transition: none !important; } }
