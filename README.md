@@ -9,6 +9,7 @@ Logs every set and shows green, amber or red against last time.
 - `search.js`: finds them by name, meaning and through typing mistakes
 - `exercise.js`: the Exercises screen, and the page for one exercise
 - `past.js`: the list of past workouts, the page for one, and deleting
+- `keep.js`, `backup.js`: the Backup screen, and what a backup file holds
 - `stats.js`, `progress.js`, `charts.js`: what past workouts add up to, the Progress screen, and its drawings
 - `demo.js`: made-up workouts, to see Progress when it's full
 - `ui.js`: small pieces every screen uses

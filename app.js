@@ -7,6 +7,7 @@ import { sessionScreen, sessionsScreen } from './sessions.js';
 import { addScreen, exerciseScreen, exercisesScreen } from './exercise.js';
 import { glance, progressScreen } from './progress.js';
 import { doneScreen, pastButton, pastScreen } from './past.js';
+import { backupButton, backupScreen } from './keep.js';
 import { button, el, tapTwice, typed } from './ui.js';
 import { keepUpdated, updateWaiting } from './updates.js';
 
@@ -70,6 +71,7 @@ function draw() {
     exercises: () => exercisesScreen(app, screen),
     exercise: () => (exercise ? exerciseScreen(app, exercise, from) : exercisesScreen(app)),
     progress: () => progressScreen(app, screen),
+    backup: () => backupScreen(app),
     past: () => pastScreen(app, from),
     done: () => (workout ? doneScreen(app, workout, from) : pastScreen(app, { name: 'home' })), // it may have been deleted since
   };
@@ -81,7 +83,7 @@ function draw() {
 }
 
 // The tab a screen belongs to is the one you came from.
-const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', session: 'sessions' }[name] ?? name);
+const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', backup: 'home', session: 'sessions' }[name] ?? name);
 
 const demoNote = () => el('p', { className: 'demo' }, 'Made-up workouts', button('Leave', 'plain', () => location.assign('./')));
 
@@ -115,7 +117,7 @@ function homeScreen() {
       draw();
     }) : null,
     glance(app),
-    pastButton(app, { name: 'home' }),
+    el('div', { className: 'links' }, pastButton(app, { name: 'home' }), isDemo ? null : backupButton(app)),
   ].filter(Boolean);
 }
 const time = (date) => date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
