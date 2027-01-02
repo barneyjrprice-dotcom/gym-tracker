@@ -13,6 +13,7 @@ Logs every set and shows green, amber or red against last time.
 - `stats.js`, `progress.js`, `charts.js`: what past workouts add up to, the Progress screen, and its drawings
 - `demo.js`: the demo at `?demo`, with made-up workouts and one half done to tap through
 - `steel.js`, `steel.css`, `steel/`: the Steel look, which only the demo wears for now
+- `drafts.css`: three drafts of the finished look, at `?demo&look=a`, `b` and `c`. Goes once one is chosen
 - `ui.js`: small pieces every screen uses
 - `updates.js`, `sw.js`, `stamp.js`: keeping a copy on the phone, so it works with no signal and updates itself
 - `workout.js`: logging sets, completing a session, moving to the next one

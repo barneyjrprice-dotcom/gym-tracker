@@ -15,7 +15,9 @@ import { keepUpdated, updateWaiting } from './updates.js';
 const KEY = 'gym-tracker';
 const isDemo = new URLSearchParams(location.search).has('demo'); // made-up workouts, never saved
 const demo = isDemo ? await import('./demo.js') : null;
-const steel = document.documentElement.dataset.look === 'steel' ? await import('./steel.js') : null; // the look, if it's on
+const page = document.documentElement.dataset;
+const steel = page.look ? await import('./steel.js') : null; // the bar, for the looks that show it
+const isSteel = page.look === 'steel'; // the full look, with its beams and rulers
 let data = isDemo ? demo.demoWorkout(new Date()) : JSON.parse(localStorage.getItem(KEY)) ?? { routine, next: 0, log: [], current: null, bodyweight: null };
 function save(changed) {
   data = changed;
@@ -88,7 +90,17 @@ function draw() {
 // The tab a screen belongs to is the one you came from.
 const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', backup: 'home', session: 'sessions' }[name] ?? name);
 
-const demoNote = () => el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')));
+const demoNote = () => (isSteel
+  ? el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')))
+  : el('p', { className: 'demo' }, 'Draft look', el('span', { className: 'drafts' }, ['a', 'b', 'c'].map((look) => {
+    const node = button(look.toUpperCase(), '', () => {
+      page.look = look;
+      history.replaceState(history.state, '', `?demo&look=${look}`);
+      draw();
+    }, `Draft ${look.toUpperCase()}`);
+    node.setAttribute('aria-pressed', look === page.look);
+    return node;
+  }))));
 
 function tab(text, name, isOpen) {
   const node = button(text, 'tab', () => go({ name }));
@@ -176,7 +188,7 @@ function workoutScreen() {
       el('h1', {}, exercise.name),
       demo && why(exercise),
       exercise.bodyweight ? bodyweightRow() : null,
-      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, steel?.beam(last, sets, i)))) : null,
+      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, isSteel ? steel.beam(last, sets, i) : undefined))) : null,
       finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
       el('div', { className: 'heading' }, el('h2', {}, view.editing === null ? title : `Correct ${title.toLowerCase()}`), warmupTick()),
@@ -248,7 +260,7 @@ function result(last, exercise) {
 function number(key, unit, step, least) {
   const input = el('input', { id: key, type: 'text', inputMode: key === 'weight' ? 'decimal' : 'numeric', value: view[key] ?? '', label: unit, autocomplete: 'off' });
   const { before } = place();
-  const ruler = steel?.ruler({ key, step, last: before?.[key], read: () => view[key] ?? 0, write: (value) => {
+  const ruler = !isSteel ? null : steel.ruler({ key, step, last: before?.[key], read: () => view[key] ?? 0, write: (value) => {
     input.value = Math.max(least, value);
     set(Math.max(least, value));
   } });

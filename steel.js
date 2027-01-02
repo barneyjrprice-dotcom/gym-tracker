@@ -9,6 +9,7 @@ document.body.prepend(bar);
 export const show = (screen) => { bar.hidden = !['home', 'workout'].includes(screen); };
 export function light(colour) {
   bar.dataset.colour = colour ?? 'none';
+  if (document.documentElement.dataset.look !== 'steel') return;
   // Each number is only as wide as it needs to be, so its unit sits beside it.
   for (const input of document.querySelectorAll('.number input')) input.style.width = `${Math.max(1, input.value.length)}ch`;
 }

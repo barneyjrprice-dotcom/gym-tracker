@@ -40,7 +40,7 @@ const today = {
   'pull-up': { why: 'Same as last time, plus an extra hard set.', sets: (last) => [...last, last.at(-1)] },
   'barbell-curl': { why: 'Exactly the same as last time.', sets: (last) => last },
   'hammer-curl': { why: 'Fewer reps than last time.', sets: ([first, ...rest]) => [first, ...rest.map((set) => ({ ...set, reps: set.reps - 1 }))] },
-  'face-pull': { why: 'Your turn. Pick a way to beat last time, or slide to your own.', sets: () => [] },
+  'face-pull': { why: 'Your turn. Pick a way to beat last time, or enter your own.', sets: () => [] },
 };
 
 export function demoWorkout(now) {
