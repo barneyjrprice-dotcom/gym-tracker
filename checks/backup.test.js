@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load, notBackedUp, pack, unpack } from '../backup.js';
 import { demo } from '../demo.js';
-import { start } from '../workout.js';
+import { reopen, start } from '../workout.js';
 
 const now = '2027-01-04T12:00:00.000Z';
 const full = () => ({ ...demo(new Date(now)), mine: [{ id: 'own', name: 'Wobbly curl', muscle: 'Biceps', step: 2 }] });
@@ -50,4 +50,11 @@ test('it counts the workouts done since the last backup', () => {
   assert.equal(notBackedUp(data), data.log.length);
   assert.equal(notBackedUp({ ...data, backup: data.log.at(-3).finished }), 2);
   assert.equal(notBackedUp({ ...data, backup: now }), 0);
+});
+
+test('backing up halfway through an edit keeps the workout as it was saved', () => {
+  const data = full();
+  const editing = reopen(data, data.log[5].finished, now);
+  assert.deepEqual(unpack(pack(editing, now)).data.log, data.log);
+  assert.equal(load(editing, unpack(pack(data, now))).current, null); // the edit belonged to the workouts being replaced
 });

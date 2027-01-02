@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { complete, deleteWorkout, lastSets, nextSession, start } from '../workout.js';
+import { complete, deleteWorkout, justDone, lastSets, nextSession, reopen, start } from '../workout.js';
 
 const fresh = () => ({
   routine: [
@@ -80,4 +80,54 @@ test('deleting a workout never touches the one you are in the middle of', () => 
 test('deleting the only workout is like starting fresh', () => {
   const one = does(fresh(), [{ weight: 80, reps: 8 }]);
   assert.deepEqual(deleteWorkout(one, one.log[0].finished), fresh());
+});
+
+const logs = (data, at, sets) => ({ ...data, current: { ...data.current, exercises: data.current.exercises.map((exercise, i) => (i === at ? { ...exercise, sets } : exercise)) } });
+
+test('completed by accident: it carries on where it was, and the routine moves on only once', () => {
+  const before = three();
+  const soon = '2027-01-03T11:05:00Z';
+  let data = reopen(before, justDone(before, soon).finished, soon);
+  assert.deepEqual(data.current.exercises.map(({ id, sets }) => [id, sets.length]), [['row', 1], ['curl', 0]]); // the ones not done yet are back too
+  assert.deepEqual(lastSets(data, 'row'), [{ weight: 80, reps: 8 }]); // compared with the time before, not with itself
+  data = complete(logs(data, 1, [{ weight: 30, reps: 10 }]), '2027-01-03T11:30:00Z');
+  assert.equal(data.log.length, 3);
+  assert.equal(data.log[2].exercises.length, 2);
+  assert.equal(data.log[2].finished, '2027-01-03T11:30:00Z');
+  assert.equal(nextSession(data).name, nextSession(before).name);
+  assert.deepEqual(Object.keys(data.log[2]).sort(), Object.keys(before.log[2]).sort()); // nothing left over from editing
+});
+
+test('editing an old workout changes it in place and keeps its date', () => {
+  const before = three();
+  let data = reopen(before, '2027-01-01T11:00:00Z', '2027-01-09T09:00:00Z');
+  assert.deepEqual(lastSets(data, 'row'), []); // it was the first time
+  data = complete(logs(data, 0, [{ weight: 85, reps: 8 }]), '2027-01-09T09:05:00Z');
+  assert.deepEqual(data.log.map(({ finished }) => finished), before.log.map(({ finished }) => finished));
+  assert.deepEqual(data.log[0].exercises[0].sets, [{ weight: 85, reps: 8 }]);
+  assert.deepEqual(data.log.slice(1), before.log.slice(1));
+  assert.equal(data.next, before.next);
+});
+
+test('backing out of an edit leaves the saved workout as it was', () => {
+  const before = three();
+  const data = logs(reopen(before, '2027-01-01T11:00:00Z', '2027-01-09T09:00:00Z'), 0, []);
+  assert.deepEqual({ ...data, current: null }, before);
+});
+
+test('deleting every set while editing deletes the workout', () => {
+  const data = complete(logs(reopen(three(), '2027-01-02T11:00:00Z', '2027-01-09T09:00:00Z'), 0, []), '2027-01-09T09:05:00Z');
+  assert.deepEqual(data.log.map(({ name }) => name), ['Pull day', 'Pull day']);
+  assert.equal(data.current, null);
+});
+
+test('a past workout cannot be opened in the middle of another one', () => {
+  const going = start(three(), '2027-01-04T10:00:00Z');
+  assert.equal(reopen(going, '2027-01-03T11:00:00Z', '2027-01-04T10:01:00Z'), going);
+  assert.equal(justDone(going, '2027-01-03T11:01:00Z'), null);
+});
+
+test('going back in is only offered for an hour', () => {
+  assert.ok(justDone(three(), '2027-01-03T11:59:00Z'));
+  assert.equal(justDone(three(), '2027-01-03T12:01:00Z'), null);
 });

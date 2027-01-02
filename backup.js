@@ -26,7 +26,7 @@ export function unpack(text) {
 }
 
 // Swaps in what the backup holds. A workout you're in the middle of carries on.
-export const load = (data, { saved, data: kept }) => ({ ...kept, backup: saved, current: data.current });
+export const load = (data, { saved, data: kept }) => ({ ...kept, backup: saved, current: data.current?.edits ? null : data.current ?? null });
 
 // How many workouts would be lost if the phone was lost now.
 export const notBackedUp = (data) => data.log.filter(({ finished }) => !data.backup || finished > data.backup).length;

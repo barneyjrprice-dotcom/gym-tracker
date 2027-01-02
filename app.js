@@ -1,6 +1,6 @@
 // The screens. Colours come from rules.js and what happens to the data from workout.js.
 import { exerciseColour, rescueSet, setColour, targets, working } from './rules.js';
-import { complete, lastSets, nextSession, start } from './workout.js';
+import { complete, justDone, lastSets, nextSession, reopen, start } from './workout.js';
 import { routine } from './routine.js';
 import { allExercises, updateWorkout } from './plan.js';
 import { sessionScreen, sessionsScreen } from './sessions.js';
@@ -53,6 +53,11 @@ const app = {
     draw();
   },
   go,
+  // Opens a past workout again. An old one starts at its first exercise, one just completed where you left it.
+  reopen: (finished) => {
+    save(reopen(data, finished, new Date()));
+    if (data.current) go({ name: 'workout', ...(!data.current.carriesOn && { exercise: data.current.exercises[0].id }) });
+  },
 };
 
 const sum = ({ weight, reps }) => `${weight} × ${reps}`;
@@ -114,20 +119,26 @@ function homeScreen() {
   const { current } = data;
   const session = current ?? nextSession(data);
   const empty = session.exercises.length === 0;
+  const isEdit = current?.edits && !current.carriesOn;
+  const done = justDone(data, now);
   return [
     el('header', {},
       el('h1', {}, now.toLocaleDateString('en-GB', { weekday: 'long' })),
       el('p', { className: 'quiet' }, `${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${time(now)}`)),
+    done ? el('div', { className: 'demo' }, el('span', {}, `${done.name} completed`), button('Go back in', 'name', () => {
+      save(reopen(data, done.finished, new Date()));
+      go({ name: 'workout' });
+    })) : null,
     button([
       el('span', { className: 'big' }, session.name),
       el('span', {}, session.exercises.map((exercise) => exercise.name).join(', ')),
-      el('span', { className: 'go' }, current ? 'Carry on' : empty ? 'Add exercises' : 'Start'),
+      el('span', { className: 'go' }, isEdit ? 'Finish editing' : current ? 'Carry on' : empty ? 'Add exercises' : 'Start'),
     ], 'session', () => {
       if (!current && empty) return go({ name: 'session', session: session.id });
       if (!current) save(start(data, new Date().toISOString()));
       go({ name: 'workout' });
     }),
-    current ? tapTwice('Cancel this workout', 'Tap again to cancel. Its sets will be lost.', () => {
+    current ? tapTwice(...(current.edits ? ['Undo my changes', 'Tap again. It goes back to how it was saved.'] : ['Cancel this workout', 'Tap again to cancel. Its sets will be lost.']), () => {
       save({ ...data, current: null });
       draw();
     }) : null,
@@ -178,8 +189,11 @@ function workoutScreen() {
   const finished = view.editing === null && last.length > 0 && working(sets).length >= last.length;
   const title = `${warmup ? 'Warm-up' : 'Set'} ${index + 1}`;
   const isLast = view.at === exercises.length - 1;
+  const { edits, carriesOn } = data.current;
+  const isEdit = edits && !carriesOn;
 
   return [
+    isEdit ? el('div', { className: 'demo' }, el('span', {}, `Editing ${new Date(edits).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`), button('Done', 'name', finish)) : null,
     el('nav', {},
       button('‹', 'step', () => open(view.at - 1), 'Previous exercise', view.at === 0),
       el('span', { className: 'quiet' }, `${name}, ${view.at + 1} of ${exercises.length}`),
@@ -187,7 +201,7 @@ function workoutScreen() {
     el('div', { className: 'done' },
       el('h1', {}, exercise.name),
       demo && why(exercise),
-      exercise.bodyweight ? bodyweightRow() : null,
+      exercise.bodyweight && (!isEdit || !weighed(exercise)) ? bodyweightRow() : null,
       sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, isSteel ? steel.beam(last, sets, i) : undefined))) : null,
       finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
@@ -201,18 +215,22 @@ function workoutScreen() {
       number('weight', exercise.bodyweight ? 'kg added' : 'kg', exercise.step, 0),
       number('reps', 'reps', 1, 1),
       el('p', { id: 'live' }),
-      button(view.editing !== null ? 'Save' : warmup ? 'Log warm-up' : 'Log set', 'main', logSet),
+      button(view.editing !== null ? 'Save set' : warmup ? 'Log warm-up' : 'Log set', 'main', logSet),
       view.editing === null ? null : button('Delete this set', 'plain', deleteSet)),
-    button(isLast ? 'Complete session' : 'Next exercise', isLast ? 'main finish' : 'plain', () => {
-      if (!isLast) return open(view.at + 1);
-      save(complete(data, new Date().toISOString()));
-      const to = { name: isDemo ? 'progress' : 'home' };
-      history.replaceState(to, '');
-      show(to);
-    }),
+    button(!isLast ? 'Next exercise' : isEdit ? 'Save changes' : 'Complete session', isLast ? 'main finish' : 'plain', () => (isLast ? finish() : open(view.at + 1))),
     data.routine.some(({ id }) => id === data.current.id) ? button('Add an exercise', 'plain', () =>
       go({ name: 'add', session: data.current.id, from: { name: 'workout', exercise: exercise.id } })) : null,
   ].filter(Boolean);
+}
+
+// Completes the workout, or saves the changes to a past one and shows it.
+function finish() {
+  if (view.editing !== null && isReady()) logSet(); // a set being corrected is kept, even if you didn't save it first
+  const { edits, carriesOn } = data.current;
+  save(complete(data, new Date().toISOString()));
+  const to = edits && !carriesOn ? { name: 'done', workout: edits, from: { name: 'past', from: { name: 'home' } } } : { name: isDemo ? 'progress' : 'home' };
+  history.replaceState(to, '');
+  show(to);
 }
 
 const why = (exercise) => {
@@ -294,11 +312,12 @@ function live() {
   const last = lastSets(data, exercise.id);
   const finished = view.editing === null && last.length > 0 && working(exercise.sets).length >= last.length;
   steel?.light(finished ? exerciseColour(last, exercise.sets) : colour);
-  document.querySelector('.entry .main').disabled = !isReady() || (exercise.bodyweight && !data.bodyweight);
+  document.querySelector('.entry .main').disabled = !isReady() || (exercise.bodyweight && !weighed(exercise));
 }
 
 // Pull-ups remember what you weighed on the day, so old sessions stay true.
-const thisSet = (exercise) => ({ weight: view.weight, reps: view.reps, ...(exercise.bodyweight && { bodyweight: data.bodyweight }), ...(view.warmup && { warmup: true }) });
+const weighed = (exercise) => (data.current.edits && exercise.sets[0]?.bodyweight) || data.bodyweight;
+const thisSet = (exercise) => ({ weight: view.weight, reps: view.reps, ...(exercise.bodyweight && { bodyweight: weighed(exercise) }), ...(view.warmup && { warmup: true }) });
 
 function changeSets(change) {
   const { current } = data;

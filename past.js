@@ -1,5 +1,5 @@
 // Past workouts: the list of them, the page for one, and deleting.
-import { deleteWorkout } from './workout.js';
+import { deleteWorkout, justDone } from './workout.js';
 import { timeline } from './stats.js';
 import { statusLine } from './progress.js';
 import { back, button, el, tapTwice } from './ui.js';
@@ -39,14 +39,16 @@ export function pastScreen(app, from) {
     })) : null,
     data.log.length ? null : el('p', { className: 'quiet' }, 'None yet. Complete a workout and it shows up here.'),
     data.log.length ? el('ol', { className: 'sets' }, data.log.toReversed().map((workout) => el('li', { className: 'row' },
-      button([el('span', { className: 'name' }, workout.name), el('span', { className: 'quiet' }, `${day(workout.finished)}, ${time(workout.finished)}`)],
+      button([el('span', { className: 'name' }, workout.name), el('span', { className: 'quiet' }, day(workout.finished))],
         'open', () => app.go({ name: 'done', workout: workout.finished, from: here })),
+      button('Edit', 'remove', () => (data.current ? app.go({ name: 'done', workout: workout.finished, from: here }) : app.reopen(workout.finished)), `Edit ${workout.name}, ${day(workout.finished)}`),
       button('Delete', 'remove', () => {
         remove(app, workout);
         app.go(here);
       }, `Delete ${workout.name}, ${day(workout.finished)}`)))) : null,
     data.log.length > 1 ? tapTwice('Delete all past workouts', `Tap again to delete all ${data.log.length} for good. Your sessions stay.`, () => {
-      app.save({ ...data, log: [], next: data.current ? data.next : 0 }); // a workout you're in the middle of carries on
+      const current = data.current?.edits ? null : data.current;
+      app.save({ ...data, log: [], current, next: current ? data.next : 0 }); // a workout you're in the middle of carries on
       app.go(here);
     }) : null,
   ].filter(Boolean);
@@ -57,6 +59,8 @@ export function doneScreen(app, workout, from) {
   return [
     back('Past workouts', () => app.go(from)),
     el('header', {}, el('h1', {}, workout.name), el('p', { className: 'quiet' }, `${day(workout.finished)}, ${time(workout.started)} to ${time(workout.finished)}`)),
+    data.current ? el('p', { className: 'notice' }, data.current.edits === workout.finished ? 'You’re editing this one. Finish it from Home.' : 'To edit this, first finish the workout you’re in the middle of.')
+      : button(justDone(data, new Date()) === workout ? 'Carry on with this workout' : 'Edit this workout', 'main', () => app.reopen(workout.finished)),
     button('Delete this workout', 'plain outline', () => {
       remove(app, workout);
       app.go(from);
