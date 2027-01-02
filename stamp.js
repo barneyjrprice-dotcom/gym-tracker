@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const here = new URL('./', import.meta.url);
 const read = (file) => readFileSync(new URL(file, here));
-const files = readdirSync(here).filter((file) => /\.(html|css|js|png|webmanifest)$/.test(file) && !['sw.js', 'stamp.js'].includes(file)).sort();
+const files = readdirSync(here).filter((file) => /\.(html|css|js|png|webmanifest|woff2)$/.test(file) && !['sw.js', 'stamp.js'].includes(file)).sort();
 
 const unstamped = (file) => read(file).toString()
   .replace(/\?v=\w*/g, '?v=')
