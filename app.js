@@ -97,7 +97,7 @@ const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', backu
 
 const demoNote = () => (isSteel
   ? el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')))
-  : el('p', { className: 'demo' }, 'Draft look', el('span', { className: 'drafts' }, ['a', 'b', 'c', 'd'].map((look) => {
+  : el('p', { className: 'demo' }, 'Draft look', el('span', { className: 'drafts' }, ['a', 'b', 'c', 'd', 'e'].map((look) => {
     const node = button(look.toUpperCase(), '', () => {
       page.look = look;
       history.replaceState(history.state, '', `?demo&look=${look}`);
@@ -202,7 +202,7 @@ function workoutScreen() {
       el('h1', {}, exercise.name),
       demo && why(exercise),
       exercise.bodyweight && (!isEdit || !weighed(exercise)) ? bodyweightRow() : null,
-      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, isSteel ? steel.beam(last, sets, i) : undefined))) : null,
+      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, isSteel || page.look === 'e' ? steel.beam(last, sets, i) : undefined))) : null,
       finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
       el('div', { className: 'heading' }, el('h2', {}, view.editing === null ? title : `Correct ${title.toLowerCase()}`), warmupTick()),
