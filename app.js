@@ -97,7 +97,7 @@ const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', backu
 
 const demoNote = () => (isSteel
   ? el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')))
-  : el('p', { className: 'demo' }, 'Draft look', el('span', { className: 'drafts' }, ['a', 'b', 'c'].map((look) => {
+  : el('p', { className: 'demo' }, 'Draft look', el('span', { className: 'drafts' }, ['a', 'b', 'c', 'd'].map((look) => {
     const node = button(look.toUpperCase(), '', () => {
       page.look = look;
       history.replaceState(history.state, '', `?demo&look=${look}`);

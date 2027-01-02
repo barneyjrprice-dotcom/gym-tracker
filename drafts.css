@@ -1,22 +1,22 @@
-/* Three drafts of the finished look, on the original simple layout. ?demo&look=a, b or c.
+/* Drafts of the finished look, on the original simple layout. ?demo&look=a, b, c or d.
    Once one is chosen it moves into style.css and the rest of this goes. */
 .drafts { display: flex; gap: 4px; }
 .drafts button { width: 44px; font-weight: 600; color: var(--quiet); border-radius: 22px; }
 .drafts [aria-pressed=true] { background: var(--ink); color: var(--paper); }
-:is([data-look=a], [data-look=b], [data-look=c]) { -webkit-font-smoothing: antialiased; }
-:is([data-look=a], [data-look=b], [data-look=c]) :is(h1, .title) { font-weight: 600; letter-spacing: -.03em; }
-:is([data-look=a], [data-look=b], [data-look=c]) :is(.numbers, .number input, .big) { font-variant-numeric: tabular-nums; }
-:is([data-look=a], [data-look=b], [data-look=c]) .demo { margin-top: -10px; padding: 0; background: none; color: var(--quiet); font-size: 15px; }
-:is([data-look=a], [data-look=b], [data-look=c]) .why { margin-top: -12px; color: var(--quiet); }
-:is([data-look=a], [data-look=b], [data-look=c]) .tab[aria-current] { box-shadow: none; }
-:is([data-look=a], [data-look=b], [data-look=c]) .logged > :last-child { font-size: 15px; }
-:is([data-look=b], [data-look=c]) #steel { display: none; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) { -webkit-font-smoothing: antialiased; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) :is(h1, .title) { font-weight: 600; letter-spacing: -.03em; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) :is(.numbers, .number input, .big) { font-variant-numeric: tabular-nums; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) .demo { margin-top: -10px; padding: 0; background: none; color: var(--quiet); font-size: 15px; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) .why { margin-top: -12px; color: var(--quiet); }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) .tab[aria-current] { box-shadow: none; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) .logged > :last-child { font-size: 15px; }
+:is([data-look=b], [data-look=c], [data-look=d]) #steel { display: none; }
 
 /* Dark, for A and C */
-:is([data-look=a], [data-look=c]) { color-scheme: dark; --paper: #000; --ink: #f5f5f7; --quiet: #98989f; --line: rgba(255,255,255,.13); --fill: #1c1c1f;
+:is([data-look=a], [data-look=c], [data-look=d]) { color-scheme: dark; --paper: #000; --ink: #f5f5f7; --quiet: #98989f; --line: rgba(255,255,255,.13); --fill: #1c1c1f;
   --green: #5fd896; --amber: #f0ad55; --red: #ff7566; --up: #5fd896; --same: #f0ad55; --worse: #ff7566; --none: #6e6e75; }
-:is([data-look=a], [data-look=c]) #tabs { z-index: 2; background: rgba(0,0,0,.8); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
-:is([data-look=a], [data-look=c]) .switch [aria-pressed=true] { background: #3a3a3f; }
+:is([data-look=a], [data-look=c], [data-look=d]) #tabs { z-index: 2; background: rgba(0,0,0,.8); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+:is([data-look=a], [data-look=c], [data-look=d]) .switch [aria-pressed=true] { background: #3a3a3f; }
 
 /* A. The original, in the dark, with a slim band of the steel bar that lights up with the result */
 [data-look=a] body { position: relative; }
@@ -55,27 +55,27 @@
 [data-look=b] #tabs { background: rgba(244,244,246,.86); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 
 /* C. The barest: black, no picture, one line of light, and the set typed as a single line */
-[data-look=c] [data-screen=workout] .done::before, [data-look=c] [data-screen=home] .session::before { content: ''; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--lit) 18%, var(--lit) 82%, transparent); box-shadow: 0 0 26px 3px color-mix(in srgb, var(--lit) 55%, transparent); transition: background .4s; }
-[data-look=c] body { --lit: #d9d9de; }
-[data-look=c] body:has(#steel[data-colour=green]) { --lit: var(--green); } [data-look=c] body:has(#steel[data-colour=amber]) { --lit: var(--amber); } [data-look=c] body:has(#steel[data-colour=red]) { --lit: var(--red); }
-[data-look=c] body[data-screen=home]:has(#steel[data-colour]) { --lit: #d9d9de; }
-[data-look=c] .session { min-height: 300px; margin-top: 0; padding: 0; border-radius: 0; background: none; color: var(--ink); }
-[data-look=c] .session::before { width: 100%; margin: 12px 0 auto; }
-[data-look=c] .session .big { font-size: 68px; letter-spacing: -.05em; }
-[data-look=c] .session > span:nth-child(2) { color: var(--quiet); }
-[data-look=c] .go { display: grid; place-items: center; width: 100%; height: 58px; margin-top: 22px; border-radius: 29px; background: var(--ink); color: #000; font-size: 19px; }
-[data-look=c] .main { background: var(--ink); color: #000; font-weight: 600; }
-[data-look=c] .step { width: 44px; height: 44px; background: none; }
-[data-look=c] .option { background: none; border: 1px solid rgba(255,255,255,.24); font-weight: 500; }
-[data-look=c] .sets, [data-look=c] .done .logged { border-color: transparent; }
-[data-look=c] .done .logged { min-height: 46px; }
-[data-look=c] .done .sets { margin: -8px 0; }
-[data-look=c] .result { padding: 0; border: 0; grid-template-columns: 1fr auto; align-items: center; }
-[data-look=c] .result strong { grid-column: 1 / -1; font-size: 40px; font-weight: 600; letter-spacing: -.035em; }
-[data-look=c] .result .option { padding: 0 22px; font-size: 17px; }
+:is([data-look=c], [data-look=d]) [data-screen=workout] .done::before, :is([data-look=c], [data-look=d]) [data-screen=home] .session::before { content: ''; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--lit) 18%, var(--lit) 82%, transparent); box-shadow: 0 0 26px 3px color-mix(in srgb, var(--lit) 55%, transparent); transition: background .4s; }
+:is([data-look=c], [data-look=d]) body { --lit: #d9d9de; }
+:is([data-look=c], [data-look=d]) body:has(#steel[data-colour=green]) { --lit: var(--green); } :is([data-look=c], [data-look=d]) body:has(#steel[data-colour=amber]) { --lit: var(--amber); } :is([data-look=c], [data-look=d]) body:has(#steel[data-colour=red]) { --lit: var(--red); }
+:is([data-look=c], [data-look=d]) body[data-screen=home]:has(#steel[data-colour]) { --lit: #d9d9de; }
+:is([data-look=c], [data-look=d]) .session { min-height: 300px; margin-top: 0; padding: 0; border-radius: 0; background: none; color: var(--ink); }
+:is([data-look=c], [data-look=d]) .session::before { width: 100%; margin: 12px 0 auto; }
+:is([data-look=c], [data-look=d]) .session .big { font-size: 68px; letter-spacing: -.05em; }
+:is([data-look=c], [data-look=d]) .session > span:nth-child(2) { color: var(--quiet); }
+:is([data-look=c], [data-look=d]) .go { display: grid; place-items: center; width: 100%; height: 58px; margin-top: 22px; border-radius: 29px; background: var(--ink); color: #000; font-size: 19px; }
+:is([data-look=c], [data-look=d]) .main { background: var(--ink); color: #000; font-weight: 600; }
+:is([data-look=c], [data-look=d]) .step { width: 44px; height: 44px; background: none; }
+:is([data-look=c], [data-look=d]) .option { background: none; border: 1px solid rgba(255,255,255,.24); font-weight: 500; }
+:is([data-look=c], [data-look=d]) .sets, [data-look=c] .done .logged { border-color: transparent; }
+:is([data-look=c], [data-look=d]) .done .logged { min-height: 46px; }
+:is([data-look=c], [data-look=d]) .done .sets { margin: -8px 0; }
+:is([data-look=c], [data-look=d]) .result { padding: 0; border: 0; grid-template-columns: 1fr auto; align-items: center; }
+:is([data-look=c], [data-look=d]) .result strong { grid-column: 1 / -1; font-size: 40px; font-weight: 600; letter-spacing: -.035em; }
+:is([data-look=c], [data-look=d]) .result .option { padding: 0 22px; font-size: 17px; }
 
 /* Completing the session is quieter than logging a set, so the two never compete */
-:is([data-look=a], [data-look=b], [data-look=c]) .main.finish { background: none; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); color: var(--ink); box-shadow: none; }
+:is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) .main.finish { background: none; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); color: var(--ink); box-shadow: none; }
 
 /* B and C: weight × reps side by side, just typed in */
 :is([data-look=b], [data-look=c]) .entry { grid-template-columns: 1fr 1fr; gap: 14px 28px; }
@@ -89,5 +89,25 @@
 [data-look=c] .number input:focus { outline: 0; border-bottom: 2px solid var(--ink); }
 :is([data-look=b], [data-look=c]) .number label span { display: block; margin-top: 4px; font-size: 15px; }
 
-@media (min-width: 760px) { :is([data-look=a], [data-look=b], [data-look=c]) [data-screen] main { display: flex; max-width: 480px; } [data-look=a] #steel { top: 212px; } [data-look=a] [data-screen=home] #steel { top: 228px; } }
+/* D. C's black and line of light, A's stacked numbers and ruled set list, and as little else as B */
+[data-look=d] main { gap: 16px; }
+[data-look=d] #screen nav { margin: -4px 0; }
+[data-look=d] .done { gap: 12px; }
+[data-look=d] .done::before { margin-bottom: 4px; }
+[data-look=d] .why { margin-top: -8px; }
+[data-look=d] .done .sets { margin: 0; border-top: 1px solid var(--line); }
+[data-look=d] .done .logged { min-height: 48px; border-bottom: 1px solid var(--line); }
+[data-look=d] .entry { gap: 10px; }
+[data-look=d] .heading label { gap: 8px; color: var(--quiet); font-size: 15px; }
+[data-look=d] .heading input { width: 20px; height: 20px; }
+[data-look=d] .option { min-height: 46px; }
+[data-look=d] .number .step { width: 48px; height: 48px; border-radius: 24px; background: var(--fill); }
+[data-look=d] .number input { font-size: 54px; font-weight: 500; line-height: 1; }
+[data-look=d] .number label span { display: block; margin-top: -2px; font-size: 15px; line-height: 20px; }
+[data-look=d] .number input:focus { outline: 0; }
+[data-look=d] .number label:focus-within { box-shadow: 0 1px var(--ink); } /* a line under the one you're typing in */
+[data-look=d] .main { min-height: 56px; }
+[data-look=d] .session { min-height: 260px; }
+
+@media (min-width: 760px) { :is([data-look=a], [data-look=b], [data-look=c], [data-look=d]) [data-screen] main { display: flex; max-width: 480px; } [data-look=a] #steel { top: 212px; } [data-look=a] [data-screen=home] #steel { top: 228px; } }
 @media (prefers-reduced-motion: reduce) { [data-look] * { transition: none !important; } }

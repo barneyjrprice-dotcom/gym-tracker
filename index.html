@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-title" content="Gym">
 <meta name="theme-color" content="#ffffff">
 <script>
-// The demo wears the Steel look, or a draft of the next one: ?demo&look=a, b or c.
+// The demo wears the Steel look, or a draft of the next one: ?demo&look=a, b, c or d.
 // Set here so the page never flashes white first.
 const asked = new URLSearchParams(location.search);
 if (asked.has('demo')) {
-  const look = ['a', 'b', 'c'].includes(asked.get('look')) ? asked.get('look') : 'steel';
+  const look = ['a', 'b', 'c', 'd'].includes(asked.get('look')) ? asked.get('look') : 'steel';
   document.documentElement.dataset.look = look;
   document.querySelector('[name=theme-color]').content = look === 'b' ? '#f4f4f6' : '#000000';
 }
@@ -21,15 +21,15 @@ if (asked.has('demo')) {
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=7dc22487d1">
-<link rel="stylesheet" href="drafts.css?v=7dc22487d1">
-<link rel="stylesheet" href="steel.css?v=7dc22487d1">
+<link rel="stylesheet" href="style.css?v=ce3d06213c">
+<link rel="stylesheet" href="drafts.css?v=ce3d06213c">
+<link rel="stylesheet" href="steel.css?v=ce3d06213c">
 <!-- stamp.js fills in the versions, so a refresh never shows an old file. -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=7dc22487d1","./backup.js":"./backup.js?v=7dc22487d1","./charts.js":"./charts.js?v=7dc22487d1","./demo.js":"./demo.js?v=7dc22487d1","./exercise.js":"./exercise.js?v=7dc22487d1","./exercises.js":"./exercises.js?v=7dc22487d1","./keep.js":"./keep.js?v=7dc22487d1","./library.js":"./library.js?v=7dc22487d1","./past.js":"./past.js?v=7dc22487d1","./plan.js":"./plan.js?v=7dc22487d1","./progress.js":"./progress.js?v=7dc22487d1","./routine.js":"./routine.js?v=7dc22487d1","./rules.js":"./rules.js?v=7dc22487d1","./search.js":"./search.js?v=7dc22487d1","./sessions.js":"./sessions.js?v=7dc22487d1","./stats.js":"./stats.js?v=7dc22487d1","./steel.js":"./steel.js?v=7dc22487d1","./ui.js":"./ui.js?v=7dc22487d1","./updates.js":"./updates.js?v=7dc22487d1","./workout.js":"./workout.js?v=7dc22487d1"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=ce3d06213c","./backup.js":"./backup.js?v=ce3d06213c","./charts.js":"./charts.js?v=ce3d06213c","./demo.js":"./demo.js?v=ce3d06213c","./exercise.js":"./exercise.js?v=ce3d06213c","./exercises.js":"./exercises.js?v=ce3d06213c","./keep.js":"./keep.js?v=ce3d06213c","./library.js":"./library.js?v=ce3d06213c","./past.js":"./past.js?v=ce3d06213c","./plan.js":"./plan.js?v=ce3d06213c","./progress.js":"./progress.js?v=ce3d06213c","./routine.js":"./routine.js?v=ce3d06213c","./rules.js":"./rules.js?v=ce3d06213c","./search.js":"./search.js?v=ce3d06213c","./sessions.js":"./sessions.js?v=ce3d06213c","./stats.js":"./stats.js?v=ce3d06213c","./steel.js":"./steel.js?v=ce3d06213c","./ui.js":"./ui.js?v=ce3d06213c","./updates.js":"./updates.js?v=ce3d06213c","./workout.js":"./workout.js?v=ce3d06213c"}}</script>
 </head>
 <body>
 <main id="screen"></main>
 <nav id="tabs" aria-label="Screens"></nav>
-<script type="module" src="app.js?v=7dc22487d1"></script>
+<script type="module" src="app.js?v=ce3d06213c"></script>
 </body>
 </html>
