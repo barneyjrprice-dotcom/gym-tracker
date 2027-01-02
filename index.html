@@ -7,29 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gym">
-<meta name="theme-color" content="#ffffff">
-<script>
-// The demo wears the Steel look, or a draft of the next one: ?demo&look=a to e.
-// Set here so the page never flashes white first.
-const asked = new URLSearchParams(location.search);
-if (asked.has('demo')) {
-  const look = ['a', 'b', 'c', 'd', 'e'].includes(asked.get('look')) ? asked.get('look') : 'steel';
-  document.documentElement.dataset.look = look;
-  document.querySelector('[name=theme-color]').content = look === 'b' ? '#f4f4f6' : '#000000';
-}
-</script>
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=a4882ac7a1">
-<link rel="stylesheet" href="drafts.css?v=a4882ac7a1">
-<link rel="stylesheet" href="steel.css?v=a4882ac7a1">
+<link rel="stylesheet" href="style.css?v=2ddc7bfb95">
 <!-- stamp.js fills in the versions, so a refresh never shows an old file. -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=a4882ac7a1","./backup.js":"./backup.js?v=a4882ac7a1","./charts.js":"./charts.js?v=a4882ac7a1","./demo.js":"./demo.js?v=a4882ac7a1","./exercise.js":"./exercise.js?v=a4882ac7a1","./exercises.js":"./exercises.js?v=a4882ac7a1","./keep.js":"./keep.js?v=a4882ac7a1","./library.js":"./library.js?v=a4882ac7a1","./past.js":"./past.js?v=a4882ac7a1","./plan.js":"./plan.js?v=a4882ac7a1","./progress.js":"./progress.js?v=a4882ac7a1","./routine.js":"./routine.js?v=a4882ac7a1","./rules.js":"./rules.js?v=a4882ac7a1","./search.js":"./search.js?v=a4882ac7a1","./sessions.js":"./sessions.js?v=a4882ac7a1","./stats.js":"./stats.js?v=a4882ac7a1","./steel.js":"./steel.js?v=a4882ac7a1","./ui.js":"./ui.js?v=a4882ac7a1","./updates.js":"./updates.js?v=a4882ac7a1","./workout.js":"./workout.js?v=a4882ac7a1"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=2ddc7bfb95","./backup.js":"./backup.js?v=2ddc7bfb95","./beam.js":"./beam.js?v=2ddc7bfb95","./charts.js":"./charts.js?v=2ddc7bfb95","./demo.js":"./demo.js?v=2ddc7bfb95","./exercise.js":"./exercise.js?v=2ddc7bfb95","./exercises.js":"./exercises.js?v=2ddc7bfb95","./keep.js":"./keep.js?v=2ddc7bfb95","./library.js":"./library.js?v=2ddc7bfb95","./past.js":"./past.js?v=2ddc7bfb95","./plan.js":"./plan.js?v=2ddc7bfb95","./progress.js":"./progress.js?v=2ddc7bfb95","./routine.js":"./routine.js?v=2ddc7bfb95","./rules.js":"./rules.js?v=2ddc7bfb95","./search.js":"./search.js?v=2ddc7bfb95","./sessions.js":"./sessions.js?v=2ddc7bfb95","./stats.js":"./stats.js?v=2ddc7bfb95","./ui.js":"./ui.js?v=2ddc7bfb95","./updates.js":"./updates.js?v=2ddc7bfb95","./workout.js":"./workout.js?v=2ddc7bfb95"}}</script>
 </head>
 <body>
 <main id="screen"></main>
 <nav id="tabs" aria-label="Screens"></nav>
-<script type="module" src="app.js?v=a4882ac7a1"></script>
+<script type="module" src="app.js?v=2ddc7bfb95"></script>
 </body>
 </html>

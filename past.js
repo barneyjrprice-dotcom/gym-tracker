@@ -33,7 +33,7 @@ export function pastScreen(app, from) {
   return [
     back(from.name === 'progress' ? 'Progress' : 'Home', () => app.go(from)),
     el('h1', {}, 'Past workouts'),
-    undo ? el('div', { className: 'demo' }, el('span', {}, `${deleted.workout.name} deleted`), button('Undo', 'name', () => {
+    undo ? el('div', { className: 'notice' }, el('span', {}, `${deleted.workout.name} deleted`), button('Undo', 'name', () => {
       app.save({ ...app.data(), log: deleted.before.log, next: deleted.before.next });
       app.go(here);
     })) : null,

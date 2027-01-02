@@ -48,7 +48,7 @@ export function sessionScreen(app, session) {
       ({ id }) => app.go({ name: 'exercise', exercise: id, from: here }),
       ({ id }) => app.change(plan.moveExerciseUp, session.id, id),
       (exercise) => takeOut(app, session, exercise)) : null,
-    undo ? el('div', { className: 'demo' }, el('span', {}, `${removed.exercise.name} removed`),
+    undo ? el('div', { className: 'notice' }, el('span', {}, `${removed.exercise.name} removed`),
       button('Undo', 'name', () => app.change(plan.addExercise, session.id, removed.exercise, removed.at))) : null,
     button('Add an exercise', 'main', () => {
       app.go({ name: 'add', session: session.id, from: here });

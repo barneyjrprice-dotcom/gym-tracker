@@ -19,7 +19,8 @@ A free web app for the iPhone home screen. Log each set, see what beats last tim
 - An easy extra set never rescues a drop: an extra set only counts if it was within 4 reps of failure, or a back-off set (at least 85% of the top set's weight for the same reps).
 - "Stalled" means the main sets haven't improved three times in a row. Extra sets don't stop it, or adding one a week would hide being stuck.
 - Amber means matched last time, or good but not something to do every week.
-- Plain and working first, stylish last. The chosen "Steel" look goes on at the end.
+- Plain and working first, stylish last.
+- The look stays simple: black, type the numbers in, two suggestions, and a line for each set against last time. No sliders, no photos.
 - Every screen has a way back to Home.
 - Allow for tiredness with the back-off set and nothing finer. It depends on rest times, which the app doesn't ask for.
 - Walkthroughs type with real key presses. Filling a box in directly hid a bug that blocked typing.

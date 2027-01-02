@@ -8,6 +8,7 @@ import { addScreen, exerciseScreen, exercisesScreen } from './exercise.js';
 import { glance, progressScreen } from './progress.js';
 import { doneScreen, pastButton, pastScreen } from './past.js';
 import { backupButton, backupScreen } from './keep.js';
+import { beam } from './beam.js';
 import { button, el, tapTwice, typed } from './ui.js';
 import { keepUpdated, updateWaiting } from './updates.js';
 
@@ -15,9 +16,6 @@ import { keepUpdated, updateWaiting } from './updates.js';
 const KEY = 'gym-tracker';
 const isDemo = new URLSearchParams(location.search).has('demo'); // made-up workouts, never saved
 const demo = isDemo ? await import('./demo.js') : null;
-const page = document.documentElement.dataset;
-const steel = page.look ? await import('./steel.js') : null; // the bar, for the looks that show it
-const isSteel = page.look === 'steel'; // the full look, with its beams and rulers
 let data = isDemo ? demo.demoWorkout(new Date()) : JSON.parse(localStorage.getItem(KEY)) ?? { routine, next: 0, log: [], current: null, bodyweight: null };
 function save(changed) {
   data = changed;
@@ -88,24 +86,13 @@ function draw() {
   document.getElementById('screen').replaceChildren(...[isDemo ? demoNote() : null, ...screens[screen.name]()].filter(Boolean));
   const open = tabOf(screen);
   document.getElementById('tabs').replaceChildren(...['Home', 'Sessions', 'Exercises', 'Progress'].map((text) => tab(text, text.toLowerCase(), text.toLowerCase() === open)));
-  steel?.show(screen.name);
   live();
 }
 
 // The tab a screen belongs to is the one you came from.
 const tabOf = ({ name, from }) => (from ? tabOf(from) : { workout: 'home', backup: 'home', session: 'sessions' }[name] ?? name);
 
-const demoNote = () => (isSteel
-  ? el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')))
-  : el('p', { className: 'demo' }, 'Draft look', el('span', { className: 'drafts' }, ['a', 'b', 'c', 'd', 'e'].map((look) => {
-    const node = button(look.toUpperCase(), '', () => {
-      page.look = look;
-      history.replaceState(history.state, '', `?demo&look=${look}`);
-      draw();
-    }, `Draft ${look.toUpperCase()}`);
-    node.setAttribute('aria-pressed', look === page.look);
-    return node;
-  }))));
+const demoNote = () => el('p', { className: 'demo' }, 'Demo, nothing is saved', button('Start my own', 'plain', () => location.assign('./')));
 
 function tab(text, name, isOpen) {
   const node = button(text, 'tab', () => go({ name }));
@@ -125,7 +112,7 @@ function homeScreen() {
     el('header', {},
       el('h1', {}, now.toLocaleDateString('en-GB', { weekday: 'long' })),
       el('p', { className: 'quiet' }, `${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${time(now)}`)),
-    done ? el('div', { className: 'demo' }, el('span', {}, `${done.name} completed`), button('Go back in', 'name', () => {
+    done ? el('div', { className: 'notice' }, el('span', {}, `${done.name} completed`), button('Go back in', 'name', () => {
       save(reopen(data, done.finished, new Date()));
       go({ name: 'workout' });
     })) : null,
@@ -193,7 +180,7 @@ function workoutScreen() {
   const isEdit = edits && !carriesOn;
 
   return [
-    isEdit ? el('div', { className: 'demo' }, el('span', {}, `Editing ${new Date(edits).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`), button('Done', 'name', finish)) : null,
+    isEdit ? el('div', { className: 'notice' }, el('span', {}, `Editing ${new Date(edits).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`), button('Done', 'name', finish)) : null,
     el('nav', {},
       button('‹', 'step', () => open(view.at - 1), 'Previous exercise', view.at === 0),
       el('span', { className: 'quiet' }, `${name}, ${view.at + 1} of ${exercises.length}`),
@@ -202,7 +189,11 @@ function workoutScreen() {
       el('h1', {}, exercise.name),
       demo && why(exercise),
       exercise.bodyweight && (!isEdit || !weighed(exercise)) ? bodyweightRow() : null,
-      sets.length ? el('ol', { className: 'sets' }, sets.map((set, i) => setRow(set, last[working(sets.slice(0, i)).length], i, isSteel || page.look === 'e' ? steel.beam(last, sets, i) : undefined))) : null,
+      sets.length ? el('ol', { className: 'sets' },
+        sets.map((set, i) => [
+          last.length && !set.warmup && !working(sets.slice(0, i)).length ? el('li', { className: 'mark' }, el('span', {}, 'Last time')) : null, // above the first real set
+          setRow(set, last[working(sets.slice(0, i)).length], i, last.length && !set.warmup ? beam(last, sets, i) : null),
+        ]).flat()) : null,
       finished ? result(last, exercise) : null),
     el('section', { className: 'entry' },
       el('div', { className: 'heading' }, el('h2', {}, view.editing === null ? title : `Correct ${title.toLowerCase()}`), warmupTick()),
@@ -276,15 +267,9 @@ function result(last, exercise) {
 
 // A number you can type, or nudge with the buttons.
 function number(key, unit, step, least) {
-  const input = el('input', { id: key, type: 'text', inputMode: key === 'weight' ? 'decimal' : 'numeric', value: view[key] ?? '', label: unit, autocomplete: 'off' });
-  const { before } = place();
-  const ruler = !isSteel ? null : steel.ruler({ key, step, last: before?.[key], read: () => view[key] ?? 0, write: (value) => {
-    input.value = Math.max(least, value);
-    set(Math.max(least, value));
-  } });
+  const input = el('input', { id: key, type: 'text', inputMode: key === 'weight' ? 'decimal' : 'numeric', value: view[key] ?? '', placeholder: '0', label: unit, autocomplete: 'off' });
   const set = (value) => {
     view[key] = value;
-    ruler?.update();
     live();
   };
   const nudge = (by) => {
@@ -296,7 +281,7 @@ function number(key, unit, step, least) {
   return el('div', { className: 'number' },
     button('−', 'step', () => nudge(-step), `Less ${unit}`),
     el('label', {}, input, el('span', { className: 'quiet' }, unit)),
-    button('+', 'step', () => nudge(step), `More ${unit}`), ruler?.node);
+    button('+', 'step', () => nudge(step), `More ${unit}`));
 }
 
 const isReady = () => view.weight !== null && view.weight >= 0 && Number.isInteger(view.reps) && view.reps > 0;
@@ -311,7 +296,7 @@ function live() {
   line.textContent = colour ? words[colour] : '';
   const last = lastSets(data, exercise.id);
   const finished = view.editing === null && last.length > 0 && working(exercise.sets).length >= last.length;
-  steel?.light(finished ? exerciseColour(last, exercise.sets) : colour);
+  document.body.dataset.colour = (finished ? exerciseColour(last, exercise.sets) : colour) ?? ''; // the line of light
   document.querySelector('.entry .main').disabled = !isReady() || (exercise.bodyweight && !weighed(exercise));
 }
 

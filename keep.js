@@ -63,7 +63,7 @@ export function backupScreen(app) {
     back('Home', () => { found = null; app.go({ name: 'home' }); }),
     el('h1', {}, 'Backup'),
     message ? el('p', { className: 'notice', role: 'status' }, message) : null,
-    undo ? el('div', { className: 'demo' }, el('span', {}, 'Backup loaded'), button('Undo', 'name', () => {
+    undo ? el('div', { className: 'notice' }, el('span', {}, 'Backup loaded'), button('Undo', 'name', () => {
       app.save({ ...replaced.before, current: app.data().current });
       again();
     })) : null,
